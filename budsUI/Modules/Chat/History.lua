@@ -37,6 +37,9 @@ end
 local origs = {}
 -- buffers[name] = array of { text, r, g, b } (undimmed), oldest -> newest.
 local buffers = {}
+K.GetChatLines = function(name)
+	return buffers[name]
+end
 -- commandHistory[1] = most recently typed command.
 local commandHistory = {}
 local isRestoring = false

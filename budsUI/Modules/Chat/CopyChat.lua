@@ -1,6 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local _G = _G
+local type = type
 local format = string.format
 local gsub = string.gsub
 local pairs = pairs
@@ -11,6 +12,7 @@ local tinsert = tinsert
 local CreateFrame, UIParent = CreateFrame, UIParent
 local ToggleFrame = ToggleFrame
 local GetSpellInfo = GetSpellInfo
+local concat, strlower = table.concat, string.lower
 
 -- Copy Chat
 local lines = {}
@@ -73,15 +75,43 @@ local scrollDown = function()
 	CopyScroll:SetVerticalScroll((CopyScroll:GetVerticalScrollRange()) or 0)
 end
 
-local function Copy(cf)
-	local text = ""
-	for i = 1, cf:GetNumMessages() do
-		text = text..cf:GetMessageInfo(i).."\n"
+local function copyLine(text, r, g, b)
+	text = gsub(text, "|TInterface\\TargetingFrame\\UI%-RaidTargetingIcon_(%d+):0|t", function(x)
+		local icon = x ~= "" and _G["RAID_TARGET_" .. x]
+		return icon and ("{" .. strlower(icon) .. "}") or ""
+	end)
+	text = gsub(text, "(%s?)(|?)|[TA].-|[ta](%s?)", function(w, x, y)
+		if x == "" then return (w ~= "" and w) or (y ~= "" and y) or "" end
+	end)
+	text = gsub(text, "(|?)|H(.-)|h(.-)|h", function(w, x, y)
+		if w == "" then return y end
+	end)
+	text = gsub(text, "(%d+)(.-)|4(.-):(.-);", function(v, w, x, y)
+		return format("%s%s%s", v, w, (v and v == "1" and x) or y)
+	end)
+	if r and g and b then
+		text = format("|cff%02x%02x%02x%s|r", r * 255, g * 255, b * 255, text)
 	end
-	text = text:gsub("|[Tt]Interface\\TargetingFrame\\UI%-RaidTargetingIcon_(%d):0|[Tt]", "{rt%1}")
-	text = text:gsub("|[Tt][^|]+|[Tt]", "")
+	return text
+end
+
+local function Copy(cf)
 	if not isf then CreateCopyFrame() end
 	if frame:IsShown() then frame:Hide() return end
+
+	local source = K.GetChatLines and K.GetChatLines(cf:GetName())
+	if type(source) ~= "table" or #source == 0 then return end
+
+	local buffer = {}
+	for i = 1, #source do
+		local line = source[i]
+		if type(line) == "table" and type(line[1]) == "string" and not find(line[1], "|K.-|k") then
+			buffer[#buffer + 1] = copyLine(line[1], line[2], line[3], line[4])
+		end
+	end
+	if #buffer == 0 then return end
+
+	local text = concat(buffer, " \n")
 	frame:Show()
 	editBox:SetText(text)
 	K.Delay(0.25, scrollDown)
