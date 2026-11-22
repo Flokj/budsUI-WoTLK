@@ -18,12 +18,12 @@ local function CheckGitHubVersion()
 		K.Delay(5, function()
 			local currentVersion = K.Version
 			-- GitHub API URL for latest release
-			local url = "https://api.github.com/repos/Budtender3000/budsUI/releases/latest"
+			local url = "https://api.github.com/repos/Flokj/budsUI-WoTLK/releases/latest"
 			
 			-- WoW 3.3.5 has no HTTP API; version checked via addon comms, else a GitHub reminder.
 			if not budsUICheckedVersion then
 				K.Print("|cff388bdbbudsUI v"..currentVersion.."|r")
-				K.Print("Check for updates: |cff00ff00https://github.com/Budtender3000/budsUI/releases|r")
+				K.Print("Check for updates: |cff00ff00https://github.com/Flokj/budsUI-WoTLK/releases|r")
 				budsUICheckedVersion = true
 			end
 		end)
@@ -39,7 +39,7 @@ local Check = function(self, event, prefix, message, channel, sender)
 		if prefix ~= "budsUIVersion" or sender == K.Name then return end
 		if tonumber(message) ~= nil and tonumber(message) > tonumber(K.Version) then
 			print("|cfff02c35"..L_MISC_UI_OUTDATED.."|r")
-			K.Print("Download latest version: |cff00ff00https://github.com/Budtender3000/budsUI/releases|r")
+			K.Print("Download latest version: |cff00ff00https://github.com/Flokj/budsUI-WoTLK/releases|r")
 			self:UnregisterEvent("CHAT_MSG_ADDON")
 		end
 	else

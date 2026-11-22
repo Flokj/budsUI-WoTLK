@@ -162,7 +162,7 @@ L_MAIL_UNIQUE = "Stopped. Found a unique duplicate item in a bag or the bank."
 L_MAP_BOUNDS = "Out of bounds!"
 L_MAP_CURSOR = "Cursor: "
 -- Misc Localization
-L_MISC_UI_OUTDATED = "Your version of |cff388bdbbudsUI|r is out of date. You can download the latest version from |cffffe02ewww.github.com/Budtender3000/budsUI/releases|r"
+L_MISC_UI_OUTDATED = "Your version of |cff388bdbbudsUI|r is out of date. You can download the latest version from |cffffe02ehttps://github.com/Flokj/budsUI-WoTLK/releases|r"
 L_MISC_UNDRESS = "Undress"
 L_MISC_REPAIR = "Warning! You need to do a repair of your equipment as soon as possible!"
 L_MISC_GUILD_CLEANUP_PROMPT = "Are you sure you want to clean your guild? This will potentially kick many members!"
@@ -244,7 +244,7 @@ L_INSTALL_STEP6_DESC = "Set up chat windows:\n\n• Create 5 chat windows\n• W
 L_INSTALL_STEP7_TITLE = "Step 6: Miscellaneous"
 L_INSTALL_STEP7_DESC = "Final settings:\n\n• Disable minimap rotation\n• Hide newbie tips\n• Disable tutorials\n• Configure error reporting"
 L_INSTALL_STEP8_TITLE = "Installation Complete!"
-L_INSTALL_STEP8_DESC = "All settings have been successfully configured.\n\nbudsUI is now ready for use!\n\nClick 'Finish' to reload the interface.\n\nEnjoy budsUI!\n\nVisit: |cff388bdbwww.github.com/Budtender3000/budsUI|r"
+L_INSTALL_STEP8_DESC = "All settings have been successfully configured.\n\nbudsUI is now ready for use!\n\nClick 'Finish' to reload the interface.\n\nEnjoy budsUI!\n\nVisit: |cff388bdbhttps://github.com/Flokj/budsUI-WoTLK|r"
 
 -- Slash Commands Localization
 L_SLASHCMD_HELP = {

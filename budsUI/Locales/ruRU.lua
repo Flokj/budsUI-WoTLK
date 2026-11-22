@@ -160,7 +160,7 @@ L_MAIL_UNIQUE = "Остановлено: в сумках или банке уж�
 L_MAP_BOUNDS = "За пределами карты!"
 L_MAP_CURSOR = "Курсор: "
 -- Miscellaneous
-L_MISC_UI_OUTDATED = "Ваша версия |cff388bdbbudsUI|r устарела. Новая версия: |cffffe02ewww.github.com/Budtender3000/budsUI/releases|r"
+L_MISC_UI_OUTDATED = "Ваша версия |cff388bdbbudsUI|r устарела. Новая версия: |cffffe02ehttps://github.com/Flokj/budsUI-WoTLK/releases|r"
 L_MISC_UNDRESS = "Снять экипировку"
 L_MISC_REPAIR = "Внимание! Необходимо как можно скорее починить экипировку!"
 L_MISC_GUILD_CLEANUP_PROMPT = "Очистить состав гильдии? Это может исключить много участников!"
@@ -238,7 +238,7 @@ L_INSTALL_STEP6_DESC = "Настройка окон чата:\n\n• Созда�
 L_INSTALL_STEP7_TITLE = "Шаг 6: Дополнительно"
 L_INSTALL_STEP7_DESC = "Последние настройки:\n\n• Отключить вращение миникарты\n• Скрыть подсказки новичкам\n• Отключить обучение\n• Настроить сообщения об ошибках"
 L_INSTALL_STEP8_TITLE = "Установка завершена!"
-L_INSTALL_STEP8_DESC = "Все настройки применены.\n\nbudsUI готов к работе!\n\nНажмите «Завершить», чтобы перезагрузить интерфейс.\n\nПриятной игры!\n\nСайт: |cff388bdbwww.github.com/Budtender3000/budsUI|r"
+L_INSTALL_STEP8_DESC = "Все настройки применены.\n\nbudsUI готов к работе!\n\nНажмите «Завершить», чтобы перезагрузить интерфейс.\n\nПриятной игры!\n\nСайт: |cff388bdbhttps://github.com/Flokj/budsUI-WoTLK|r"
 -- Runtime strings must be loaded before SpellBook and proc frames capture them.
 L_SPELLBOOK_SEARCH = "Поиск"
 L_SPELLBOOK_HIDE_PASSIVE = "Скрыть пассивные способности"
