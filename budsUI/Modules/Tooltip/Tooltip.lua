@@ -420,6 +420,30 @@ Tooltip:SetScript("OnEvent", function(self)
 		tt:HookScript("OnShow", SetStyle)
 	end
 
+	for i = 1, UIDROPDOWNMENU_MAXLEVELS do
+		for _, suffix in next, { "Backdrop", "MenuBackdrop" } do
+			local frame = _G["DropDownList" .. i .. suffix]
+			if frame then
+				frame:SetBackdrop(K.Backdrop)
+				frame:SetBackdropColor(unpack(C.Media.Backdrop_Color))
+				frame:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+			end
+		end
+	end
+
+	for _, menuName in next, { "ChatMenu", "EmoteMenu", "LanguageMenu", "VoiceMacroMenu" } do
+		local menu = _G[menuName]
+		if menu then
+			menu:SetBackdrop(K.Backdrop)
+			local function Paint(self)
+				self:SetBackdropColor(unpack(C.Media.Backdrop_Color))
+				self:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+			end
+			Paint(menu)
+			menu:HookScript("OnShow", Paint)
+		end
+	end
+
 	--FriendsTooltip:SetBackdrop(K.Backdrop)
 
 	self:UnregisterEvent("PLAYER_ENTERING_WORLD")

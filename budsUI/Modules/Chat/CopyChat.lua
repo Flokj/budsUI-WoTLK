@@ -102,6 +102,8 @@ for i = 1, NUM_CHAT_WINDOWS do
 
 		button:SetScript("OnMouseUp", function(self, btn)
 			if btn == "RightButton" then
+				ChatMenu:ClearAllPoints()
+				ChatMenu:SetPoint("BOTTOMRIGHT", self, "TOPRIGHT", 2, 2)
 				ToggleFrame(ChatMenu)
 			elseif btn == "MiddleButton" then
 				RandomRoll(1, 100)
