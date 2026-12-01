@@ -257,6 +257,46 @@ class AltMoneyTests(unittest.TestCase):
         )
         self.assertEqual(rt.scalar("return GameTooltip.lines[6][1]"), "Twink - Other")
 
+    def test_proxy_suffix_merges_gold_into_one_realm(self):
+        rt = AltMoneyRuntime()
+        rt.lua.execute(
+            """
+            K.Realm = 'WoW Circle 3.3.5a x1 [FIN]'
+            K.Name = 'Crazyfox'
+            Test.money = 1234567
+            Fire('PLAYER_MONEY')
+            """
+        )
+        self.assertEqual(
+            rt.scalar("return budsUIData.CharacterMoney['WoW Circle 3.3.5a x1']['Crazyfox'].copper"),
+            1234567,
+        )
+        self.assertIsNone(
+            rt.scalar("return budsUIData.CharacterMoney['WoW Circle 3.3.5a x1 [FIN]']"))
+        # A second proxy plus a stale proxy-keyed record must not duplicate the char.
+        rt.lua.execute(
+            """
+            K.Realm = 'WoW Circle 3.3.5a x1 [NL]'
+            Test.money = 1234567
+            Fire('PLAYER_MONEY')
+            budsUIData.CharacterMoney['WoW Circle 3.3.5a x1 [FIN]'] = {}
+            budsUIData.CharacterMoney['WoW Circle 3.3.5a x1 [FIN]']['Crazyfox'] = { copper = 1234567, class = 'MAGE' }
+            K.Realm = 'WoW Circle 3.3.5a x1 [FIN]'
+            """
+        )
+        count = rt.scalar(
+            """
+            local n = 0
+            for _, e in ipairs(K.GetAltMoneyEntries()) do
+                if e.realm == 'WoW Circle 3.3.5a x1' and e.name == 'Crazyfox' then
+                    n = n + 1
+                end
+            end
+            return n
+            """
+        )
+        self.assertEqual(count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

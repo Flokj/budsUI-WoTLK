@@ -61,7 +61,6 @@ local function SkinTotemButton(button)
 		normal:SetAlpha(0)
 	end
 	button:SetNormalTexture("")
-	button.SetNormalTexture = K.Noop
 
 	if border then
 		border:Hide()
@@ -292,6 +291,14 @@ local function InitTotemBar()
 	hooksecurefunc("MultiCastActionBarFrame_Update", layoutButtons)
 	hooksecurefunc("MultiCastFlyoutFrame_ToggleFlyout", layoutFlyout)
 	hooksecurefunc("MultiCastFlyoutFrameOpenButton_Show", sizeOpenButton)
+	hooksecurefunc("MultiCastActionButton_Update", function(button)
+		local normal = button:GetNormalTexture()
+		if normal then
+			normal:SetTexture("")
+			normal:Hide()
+			normal:SetAlpha(0)
+		end
+	end)
 
 	layoutButtons()
 	RegisterStateDriver(holder, "visibility", VISIBILITY_SHOWN)

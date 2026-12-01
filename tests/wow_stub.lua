@@ -163,9 +163,15 @@ for _, name in ipairs({
 	"SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag",
 	"SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetTextInsets",
 	"SetHitRectInsets", "SetBlendMode", "SetAttribute", "StartMoving", "StopMovingOrSizing",
+	"SetShadowOffset", "SetScale",
 }) do
 	Frame[name] = function() end
 end
+Frame.GetEffectiveScale = function() return 1 end
+Frame.GetScale = function() return 1 end
+Frame.GetAlpha = function() return 1 end
+Frame.GetValue = function(self) return self.value or 0 end
+Frame.GetStatusBarColor = function() return 0.5, 0.5, 0.5 end
 
 UIParent = CreateFrame("Frame", "UIParent")
 ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)

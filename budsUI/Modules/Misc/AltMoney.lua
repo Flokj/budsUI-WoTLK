@@ -28,6 +28,11 @@ local function IsEnabled()
 	return C.Bag ~= nil and C.Bag.AltMoney == true
 end
 
+local function CanonRealm(realm)
+	if not realm then return nil end
+	return (realm:gsub("%s*%[[^%]]*%]$", ""))
+end
+
 -- ===== Storage: budsUIData.CharacterMoney[realm][name] = { copper, class } =====
 
 local function GetStore(create)
@@ -49,10 +54,10 @@ end
 local function SaveMoney(trusted)
 	local store = GetStore(true)
 	if not store then return end
-	local realm = store[K.Realm]
+	local realm = store[CanonRealm(K.Realm)]
 	if type(realm) ~= "table" then
 		realm = {}
-		store[K.Realm] = realm
+		store[CanonRealm(K.Realm)] = realm
 	end
 	local copper = GetMoney() or 0
 	local old = realm[K.Name]
@@ -67,7 +72,7 @@ end
 
 local function ForgetMoney(realm, name)
 	local store = GetStore(false)
-	local characters = store and store[realm]
+	local characters = store and store[CanonRealm(realm)]
 	if type(characters) == "table" then
 		characters[name] = nil
 	end
@@ -134,27 +139,39 @@ local function CollectEntries()
 	local store = GetStore(false)
 	if not store then return entries end
 
+	local myRealm = CanonRealm(K.Realm)
+	local merged = {}
 	for realm, characters in pairs(store) do
 		if type(characters) == "table" then
+			local cRealm = CanonRealm(realm)
 			for name, data in pairs(characters) do
 				if type(name) == "string" and type(data) == "table" then
-					entries[#entries + 1] = {
-						name = name,
-						realm = realm,
-						copper = tonumber(data.copper) or 0,
-						class = data.class,
-						current = (realm == K.Realm and name == K.Name),
-					}
+					local key = cRealm .. "|" .. name
+					local copper = tonumber(data.copper) or 0
+					local fresh = realm == K.Realm
+					local entry = merged[key]
+					if not entry or (fresh and not entry.fresh) or (entry.fresh == fresh and copper > entry.copper) then
+						if not entry then
+							entry = {}
+							merged[key] = entry
+						end
+						entry.name, entry.realm, entry.copper, entry.class, entry.fresh = name, cRealm, copper, data.class, fresh
+					end
 				end
 			end
 		end
+	end
+	for _, entry in pairs(merged) do
+		entry.current = entry.realm == myRealm and entry.name == K.Name
+		entry.fresh = nil
+		entries[#entries + 1] = entry
 	end
 
 	sort(entries, function(a, b)
 		-- Characters cluster by realm (current realm first), then by gold.
 		if a.realm ~= b.realm then
-			if a.realm == K.Realm then return true end
-			if b.realm == K.Realm then return false end
+			if a.realm == myRealm then return true end
+			if b.realm == myRealm then return false end
 			return a.realm < b.realm
 		end
 		if a.current ~= b.current then return a.current end
@@ -168,6 +185,8 @@ local function ShowTooltip(owner)
 	-- The amount is on screen here, so this save wins over a spurious zero.
 	SaveMoney(true)
 	CollectEntries()
+
+	local myRealm = CanonRealm(K.Realm)
 
 	GameTooltip:SetOwner(owner, "ANCHOR_TOPRIGHT")
 	GameTooltip:ClearLines()
@@ -193,7 +212,7 @@ local function ShowTooltip(owner)
 			realmTotal = realmTotal + entry.copper
 
 			local label = entry.name
-			if entry.realm ~= K.Realm then
+			if entry.realm ~= myRealm then
 				local short = ShortRealm(entry.realm)
 				label = label .. " - " .. short
 			end

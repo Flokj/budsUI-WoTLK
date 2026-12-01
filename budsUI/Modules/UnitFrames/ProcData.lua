@@ -2,7 +2,7 @@ local Engine = select(2, ...)
 local K, C = Engine:unpack()
 
 K.ProcData = {
-	[75473] = { event = "buff", duration = 15, items = { [54588] = 50 } }, -- Twilight Flames (Charred Twilight Scale)
+	[75473] = { event = "buff", duration = 15, items = { [54588] = 45 } }, -- Twilight Flames (Charred Twilight Scale)
 	[75456] = { event = "buff", duration = 15, items = { [54590] = 45 } }, -- Piercing Twilight (Sharpened Twilight Scale)
 	[75480] = { event = "buff", duration = 10, items = { [54591] = 45 } }, -- Scaly Nimbleness (Petrified Twilight Scale)
 	[71644] = { event = "buff", duration = 20, items = { [50348] = 45 } }, -- Surge of Power (Dislodged Foreign Object)
@@ -29,7 +29,7 @@ K.ProcData = {
 	[71872] = { event = "buff", duration = 10, items = { [50708] = 0 } }, -- Blessing of Light (Last Word)
 	[75458] = { event = "buff", duration = 15, items = { [54569] = 45 } }, -- Piercing Twilight (Sharpened Twilight Scale)
 	[75477] = { event = "buff", duration = 10, items = { [54571] = 45 } }, -- Scaly Nimbleness (Petrified Twilight Scale)
-	[75466] = { event = "buff", duration = 15, items = { [54572] = 50 } }, -- Twilight Flames (Charred Twilight Scale)
+	[75466] = { event = "buff", duration = 15, items = { [54572] = 45 } }, -- Twilight Flames (Charred Twilight Scale)
 	[62458] = {
 		event = "energize",
 		items = { [51414] = 0, [40811] = 0, [40809] = 0, [40806] = 0, [40799] = 0, [40803] = 0, [42655] = 0 },

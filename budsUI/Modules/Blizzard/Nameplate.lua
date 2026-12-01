@@ -181,6 +181,7 @@ end
 local CASTBAR_TEXTURE = [=[Interface\Buttons\WHITE8x8]=]
 local CASTBAR_COLOR = { 0.75, 0.4, 0 }
 local CASTBAR_LOCKED_COLOR = { 0.4, 0.4, 0.4 }
+local STALE_CAST_GRACE = 1
 -- FrostAtomUI castbar icon: 18px, left of the holder, no K.NoScaleMult scaling.
 local CASTBAR_ICON_SIZE = 18
 local CASTBAR_ICON_GAP = 2
@@ -273,14 +274,16 @@ local function UpdateCastSpell(bar)
 	end
 	bar.castUnit = unit
 	UpdateCastTarget(bar, unit, spell)
+	local hasCast = spell ~= nil
 	if K.NamePlateCastEnhancements
 		and K.NamePlateCastEnhancements.Update(bar, unit, spell, texture, startTime, endTime) == false then
-		return
+		return hasCast
 	end
 	local locked = bar.castLocked
 	-- Default shield is unreliable as a loc source for non-target plates: IsShown() may stay true.
 	local color = locked and CASTBAR_LOCKED_COLOR or CASTBAR_COLOR
 	bar:SetStatusBarColor(color[1], color[2], color[3])
+	return hasCast
 end
 
 local function ClearCastSpell(bar)
@@ -289,6 +292,7 @@ local function ClearCastSpell(bar)
 	bar.isChannel = nil
 	bar.castLocked = nil
 	bar.castUnit = nil
+	bar.staleSince = nil
 	if bar.name then bar.name:SetText("") end
 	if bar.target then bar.target:SetText(""); bar.target:SetAlpha(1) end
 	if bar.time then bar.time:SetText("") end
@@ -1370,7 +1374,16 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 			
 			-- Refresh spell text independently of mouseover and of the aura option.
 			if not frame.hide and frame.cb:IsShown() then
-				UpdateCastSpell(frame.cb)
+				local now = GetTime()
+				if UpdateCastSpell(frame.cb) then
+					frame.cb.staleSince = nil
+				else
+					frame.cb.staleSince = frame.cb.staleSince or now
+					if now - frame.cb.staleSince >= STALE_CAST_GRACE then
+						if frame.cb.icon then frame.cb.icon:Hide() end
+						frame.cb:Hide()
+					end
+				end
 			end
 
 			-- Health update
