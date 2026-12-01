@@ -86,6 +86,43 @@ ShoppingTooltip1 = CreateFrame("GameTooltip", "ShoppingTooltip1", UIParent)
 ShoppingTooltip2 = CreateFrame("GameTooltip", "ShoppingTooltip2", UIParent)
 """
 
+PRELUDE_SCROLLBTN = """
+-- ScrollButton.lua needs chat frames + animation stubs.
+NUM_CHAT_WINDOWS = 7
+for i = 1, NUM_CHAT_WINDOWS do
+    _G["ChatFrame" .. i] = CreateFrame("Frame", "ChatFrame" .. i, UIParent)
+end
+local frameMT = getmetatable(UIParent).__index
+function frameMT:IsShown() return self.shown or false end
+function frameMT:AtBottom() return true end
+function frameMT:ScrollToBottom() end
+function frameMT:AddMessage() end
+function frameMT:CreateAnimationGroup()
+    local group = CreateFrame("Frame", nil, self)
+    function group:CreateAnimation(_kind)
+        local a = CreateFrame("Frame", nil, self)
+        a.SetChange = function() end
+        a.SetDuration = function() end
+        return a
+    end
+    group.SetLooping = function() end
+    group.Play = function() self.playing = true end
+    group.Stop = function() self.playing = false end
+    return group
+end
+K.CreateGlyph = function(parent, _glyph, _size, _layer, _outline)
+    return CreateFrame("Frame", nil, parent)
+end
+-- Real hooking so AddMessage -> update() -> button:Show() can be exercised.
+function hooksecurefunc(object, method, hook)
+    local orig = object[method]
+    object[method] = function(self, ...)
+        if orig then orig(self, ...) end
+        hook(self, ...)
+    end
+end
+"""
+
 LOAD_ORDER = ("Config/Settings.lua", "Config/Positions.lua", "Modules/Profiles/Core.lua",
               "Config/Filters/Announcements.lua",
               "Modules/Announcements/Interrupt.lua",
@@ -125,6 +162,39 @@ def registered_event(lua, event):
         "    end\n"
         "    return found\n"
         "end)()\n" % ("'" + event + "'"))
+
+
+def boot_scroll(chat_enabled: bool) -> Any:
+    """Boot the ScrollButton module with the merged profile's Chat.Enable."""
+    lua: Any = LuaRuntime(unpack_returned_tuples=True)
+    load(lua, "tests", ("wow_stub.lua", "config_stub.lua"), None)
+    lua.execute(PRELUDE + PRELUDE_EXTRA + PRELUDE_SCROLLBTN)
+    engine = lua.globals().Engine
+    lua.execute("budsUIData = nil")
+    load(lua, "budsUI",
+         ("Config/Settings.lua", "Config/Positions.lua", "Modules/Profiles/Core.lua",
+          "Modules/Chat/ScrollButton.lua"), engine)
+    lua.execute(
+        "budsUIData = { ActiveProfiles = { ['Realm-Player'] = 'Default' }, "
+        "Profiles = { Default = { Chat = { Enable = %s } } } }" % ("true" if chat_enabled else "false"))
+    lua.execute("Test.loggedIn = true; Fire('ADDON_LOADED', 'budsUI')")
+    lua.execute("Fire('PLAYER_LOGIN')")
+    return lua
+
+
+def scroll_buttons(lua) -> int:
+    """Count created scroll buttons (Buttons with a .glyph whose parent is a ChatFrameN)."""
+    return lua.eval(
+        "(function()\n"
+        "    local n = 0\n"
+        "    for _, f in ipairs(Test.frames) do\n"
+        "        if f.kind == 'Button' and f.glyph and f.parent and f.parent.name\n"
+        "           and f.parent.name:match('^ChatFrame%d+$') then\n"
+        "            n = n + 1\n"
+        "        end\n"
+        "    end\n"
+        "    return n\n"
+        "end)()")
 
 
 class ConfigLoadOrderTests(unittest.TestCase):
@@ -184,6 +254,68 @@ class ConfigLoadOrderTests(unittest.TestCase):
         self.assertIsNone(g.PulseCDFrame)
         self.assertEqual(registered_event(lua, "START_LOOT_ROLL"), 0)
         self.assertIsNone(g.GameTooltip.scripts.OnTooltipSetSpell)
+
+    def test_scroll_button_created_for_every_chat_window(self):
+        # Bug: the module registered its own PLAYER_LOGIN inside the deferred
+        # Init body; on a real client same-pass events do not re-dispatch, so
+        # the buttons were never created. Now built directly at the end of Init.
+        lua = boot_scroll(chat_enabled=True)
+        self.assertEqual(scroll_buttons(lua), 7)
+        # Not at the bottom -> a new message shows the scroll-down button.
+        lua.execute("ChatFrame1.AtBottom = function() return false end")
+        lua.execute("ChatFrame1:AddMessage('hello')")
+        shown = lua.eval(
+            "(function()\n"
+            "    for _, f in ipairs(Test.frames) do\n"
+            "        if f.kind == 'Button' and f.glyph and f.parent and f.parent.name == 'ChatFrame1' then\n"
+            "            return f:IsShown()\n"
+            "        end\n"
+            "    end\n"
+            "    return false\n"
+            "end)()")
+        self.assertTrue(shown)
+
+    def test_scroll_button_skipped_when_chat_disabled(self):
+        lua = boot_scroll(chat_enabled=False)
+        self.assertEqual(scroll_buttons(lua), 0)
+
+    def test_no_double_wrapped_or_pre_login_event_regs_in_deferred_bodies(self):
+        # Guard the re-gate transform class: a body deferred to PLAYER_LOGIN must
+        # not be wrapped twice (nested Init -> inner loader never fires, module dead)
+        # and must not register events that fire before/during PLAYER_LOGIN
+        # (same-pass events do not re-dispatch on 3.3.5). Known-benign exceptions
+        # are listed with the reason they stay safe.
+        import re as _re
+        allowed = {
+            ("Modules/Blizzard/Bags.lua", "PLAYER_LOGIN"): "money header, event-agnostic; PLAYER_MONEY re-fires",
+            ("Modules/Blizzard/TalentFrame.lua", "PLAYER_LOGIN"): "generic queueRefresh; PLAYER_ENTERING_WORLD re-fires",
+            ("Modules/Class/Shaman.lua", "PLAYER_LOGIN"): "event-agnostic handler; UNIT_AURA re-fires",
+            ("Modules/Chat/ChatFrames.lua", "ADDON_LOADED"): "direct SetupChat call added; the reg is inert",
+            ("Modules/Chat/ChatTabs.lua", "ADDON_LOADED"): "direct quick-button alpha call added; the reg is inert",
+            ("Modules/Misc/AlreadyKnown.lua", "ADDON_LOADED"): "waits for LOD Blizzard GuildBank/Auction UI (fires on open)",
+            ("Modules/Tooltip/ItemCount.lua", "ADDON_LOADED"): "no-op handler",
+        }
+        bad = []
+        for p in (ROOT / "budsUI").rglob("*.lua"):
+            if "Libs" in p.parts:
+                continue
+            src = p.read_text(encoding="utf-8-sig", errors="replace")
+            if not _re.search(r"^local function Init\(\)", src, _re.M):
+                continue
+            if len(_re.findall(r"^local function Init\(\)", src, _re.M)) > 1:
+                bad.append("%s: nested Init" % p.relative_to(ROOT / "budsUI").as_posix())
+                continue
+            lines = src.splitlines()
+            init_i = next(i for i, ln in enumerate(lines) if _re.match(r"^local function Init\(\)", ln))
+            loader = [i for i, ln in enumerate(lines) if ln.startswith("local initFrame = CreateFrame")]
+            end_i = loader[-1] if loader else len(lines)
+            for ev in ("ADDON_LOADED", "VARIABLES_LOADED", "PLAYER_LOGIN"):
+                for j in range(init_i + 1, end_i):
+                    if _re.search(r'RegisterEvent\("' + ev + r'"\)', lines[j]):
+                        key = (p.relative_to(ROOT / "budsUI").as_posix(), ev)
+                        if key not in allowed:
+                            bad.append("%s:%d RegisterEvent(%s)" % (key[0], j + 1, ev))
+        self.assertEqual(bad, [], "mis-deferred registrations: %s" % bad)
 
 
 if __name__ == "__main__":

@@ -105,16 +105,12 @@ local function createButton(chatFrame)
 	end
 end
 
-local scrollModule = CreateFrame("Frame")
-scrollModule:RegisterEvent("PLAYER_LOGIN")
-scrollModule:SetScript("OnEvent", function(self)
-	for i = 1, NUM_CHAT_WINDOWS do
-		local chatFrame = _G["ChatFrame" .. i]
-		if chatFrame then
-			createButton(chatFrame)
-		end
+for i = 1, NUM_CHAT_WINDOWS do
+	local chatFrame = _G["ChatFrame" .. i]
+	if chatFrame then
+		createButton(chatFrame)
 	end
-end)
+end
 end
 
 local initFrame = CreateFrame("Frame")
