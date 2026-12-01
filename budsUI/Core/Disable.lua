@@ -2,6 +2,10 @@ local K, C, L, _ = select(2, ...):unpack()
 
 local GetAddOnInfo = GetAddOnInfo
 
+-- Config clamps: run at file scope (defaults) and again on PLAYER_LOGIN so they
+-- also cover the merged profile values (3.3.5 loads SavedVariables post-files).
+local function Disable_Apply()
+
 -- Prevent users config errors
 if C.ActionBar.RightBars > 3 then
 	C.ActionBar.RightBars = 3
@@ -108,3 +112,12 @@ end
 if (select(4, GetAddOnInfo("Doom_CooldownPulse"))) then
 	C.PulseCD.Enable = false
 end
+end
+
+Disable_Apply()
+local disableLoader = CreateFrame("Frame")
+disableLoader:RegisterEvent("PLAYER_LOGIN")
+disableLoader:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Disable_Apply()
+end)

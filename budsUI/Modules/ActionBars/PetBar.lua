@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.ActionBar.Enable ~= true then return end
 
 local _G = _G
@@ -19,7 +21,7 @@ bar:RegisterEvent("PET_BAR_UPDATE_USABLE")
 bar:RegisterEvent("PLAYER_CONTROL_GAINED")
 bar:RegisterEvent("PLAYER_CONTROL_LOST")
 bar:RegisterEvent("PLAYER_FARSIGHT_FOCUS_CHANGED")
-bar:RegisterEvent("PLAYER_LOGIN")
+
 bar:RegisterEvent("UNIT_AURA")
 bar:RegisterEvent("UNIT_FLAGS")
 bar:RegisterEvent("UNIT_PET")
@@ -60,4 +62,17 @@ bar:SetScript("OnEvent", function(self, event, arg1)
 	elseif event == "PET_BAR_UPDATE_COOLDOWN" then
 		PetActionBar_UpdateCooldowns()
 	end
+end)
+
+	-- LOGIN work once, deterministically (body already runs at login).
+	local fn = bar:GetScript("OnEvent")
+	if fn then fn(bar, "PLAYER_LOGIN") end
+
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

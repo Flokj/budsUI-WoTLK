@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Tooltip.Enable ~= true or C.Tooltip.ItemCount ~= true then return end
 
 local GetItemCount = GetItemCount
@@ -47,4 +49,12 @@ f:SetScript("OnEvent", function(_, _, name)
 	f:UnregisterEvent("ADDON_LOADED")
 	f:SetScript("OnEvent", nil)
 	-- ItemCountConfig is already initialized, we can keep it local
+end)
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

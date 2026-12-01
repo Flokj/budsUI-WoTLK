@@ -1,5 +1,4 @@
 local K, C, L = select(2, ...):unpack()
-if C.Misc.ItemLevel ~= true then return end
 
 local _G = _G
 local pairs = pairs
@@ -90,6 +89,7 @@ frame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 
 frame:SetScript("OnEvent", function(self, event, arg1)
+	if C.Misc.ItemLevel ~= true then return end
 	if event == "PLAYER_LOGIN" then
 		CreateButtonsText("Character")
 		UpdateButtonsText("Character")

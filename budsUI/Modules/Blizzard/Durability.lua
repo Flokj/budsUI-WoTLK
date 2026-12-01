@@ -1,5 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Blizzard.Durability ~= true then return end
 
 -- Worst-slot durability meter: standalone frame with a budsUI mover; hover shows all slots (runs on PLAYER_LOGIN).
 
@@ -116,5 +115,6 @@ local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_LOGIN")
+	if C.Blizzard.Durability ~= true then return end
 	Durability_Init()
 end)

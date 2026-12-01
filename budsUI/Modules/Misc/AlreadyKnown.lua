@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Misc.AlreadyKnown ~= true then return end
 
 local _G = _G
@@ -299,3 +301,11 @@ if ( not (isBlizzard_GuildBankUILoaded and isBlizzard_AuctionUILoaded) ) then
 	tooltip:SetScript("OnEvent", OnEvent)
 	tooltip:RegisterEvent("ADDON_LOADED")
 end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

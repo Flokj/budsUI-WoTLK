@@ -47,6 +47,8 @@ def boot():
                 "budsUI/Modules/Blizzard/NameplateTotems.lua"):
         code = (ROOT / rel).read_text(encoding="utf-8-sig")
         lua.execute(code, "budsUI-0.7.1", lua.globals().Engine)
+    # Both modules initialize on PLAYER_LOGIN (post-merge), like the client.
+    lua.execute("Fire('PLAYER_LOGIN')")
     # The click-zone recorder: the real secure module lives outside the harness.
     lua.execute("""
         K.NameplateHitRect_Update = function(plate, w, h, hidden)

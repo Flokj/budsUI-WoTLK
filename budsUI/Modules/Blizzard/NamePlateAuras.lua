@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Nameplate.Enable ~= true then return end
 
 -- Nameplate auras engine: CLEU + UnitAura cache and icon pool.
@@ -826,7 +828,7 @@ local function GetFreeIcon(parent)
 			texture:SetAllPoints()
 			local border = frame:CreateTexture(nil, "OVERLAY")
 			border:SetTexture("Interface\\Buttons\\UI-Debuff-Overlays")
-			border:SetTexCoord(0.296875, 0.5703125, 0, 0.515625)
+			border:SetTexCoord(0.3125, 0.5703125, 0, 0.515625)
 			border:SetAllPoints()
 			frame.border = border
 		end
@@ -1281,3 +1283,11 @@ if C.Nameplate.Auras == true then
 		fallback:Show()
 	end
 end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

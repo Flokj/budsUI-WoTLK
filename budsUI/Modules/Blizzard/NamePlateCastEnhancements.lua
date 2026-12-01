@@ -1,5 +1,7 @@
 -- FrostAtomUI-style nameplate cast feedback, scoped to budsUI's existing bar.
 local K, C = select(2, ...):unpack()
+
+local function Init()
 if C.Nameplate.Enable ~= true then return end
 local Feedback = {}
 K.NamePlateCastEnhancements = Feedback
@@ -374,3 +376,11 @@ function Feedback.Reset(bar)
 	HideResult(bar)
 end
 
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

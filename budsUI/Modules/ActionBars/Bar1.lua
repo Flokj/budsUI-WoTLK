@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.ActionBar.Enable ~= true then return end
 
 local _G = _G
@@ -44,7 +46,7 @@ local function GetBar()
 	return condition
 end
 
-bar:RegisterEvent("PLAYER_LOGIN")
+
 bar:RegisterEvent("KNOWN_CURRENCY_TYPES_UPDATE")
 bar:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
 bar:RegisterEvent("BAG_UPDATE")
@@ -82,4 +84,17 @@ bar:SetScript("OnEvent", function(self, event, ...)
 	else
 		MainMenuBar_OnEvent(self, event, ...)
 	end
+end)
+
+	-- LOGIN work once, deterministically (body already runs at login).
+	local fn = bar:GetScript("OnEvent")
+	if fn then fn(bar, "PLAYER_LOGIN") end
+
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

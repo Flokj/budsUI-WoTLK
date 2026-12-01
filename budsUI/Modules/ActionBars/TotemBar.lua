@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.ActionBar.Enable ~= true or K.Class ~= "SHAMAN" then return end
 
 local InCombatLockdown = InCombatLockdown
@@ -299,8 +301,21 @@ local function InitTotemBar()
 end
 
 local loader = CreateFrame("Frame")
-loader:RegisterEvent("PLAYER_LOGIN")
+
 loader:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_LOGIN")
 	InitTotemBar()
+end)
+
+	-- LOGIN work once, deterministically (body already runs at login).
+	local fn = loader:GetScript("OnEvent")
+	if fn then fn(loader, "PLAYER_LOGIN") end
+
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

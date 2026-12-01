@@ -39,6 +39,8 @@ class MentionsRuntime:
             """
         )
         self.load("budsUI/Modules/Chat/ClassColorMentions.lua")
+        # The module gate + filter registration run on PLAYER_LOGIN (post-merge).
+        self.lua.execute("Fire('PLAYER_LOGIN')")
         # Prime the cache exactly like a real session: any GUID lookup fills ClassNames.
         self.lua.execute("GetPlayerInfoByGUID('0x0000000000000009')")
 

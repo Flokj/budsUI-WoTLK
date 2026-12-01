@@ -1,5 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Automation.TabBinder ~= true then return end
 
 local CreateFrame = CreateFrame
 local GetBindingKey = GetBindingKey
@@ -21,6 +20,7 @@ local RTB_Fail, RTB_DefaultKey, RTB_LastTargetKey, RTB_TargetKey, RTB_CurrentBin
 local RTB_ZoneChangedInCombat = false
 
 TabBinder:SetScript("OnEvent", function(self, event, ...)
+	if C.Automation.TabBinder ~= true then return end
 	if event == "CHAT_MSG_SYSTEM" then
 		local RTBChatMessage = ...
 		if RTBChatMessage == ERR_DUEL_REQUESTED then

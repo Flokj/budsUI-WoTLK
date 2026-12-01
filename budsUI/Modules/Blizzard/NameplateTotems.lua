@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Nameplate.Enable ~= true then return end
 
 -- FrostAtomUI Modules/NamePlates/Totems.lua, ported to budsUI's skinned
@@ -707,4 +709,12 @@ WORLD:SetScript("OnEvent", function()
 	wipe(ownerSlots)
 	wipe(claimed)
 	-- learned persists: names stay identifiable after a summon was seen.
+end)
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

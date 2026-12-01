@@ -1,5 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 -- T9: Guard: return early if Chat module disabled
+
+local function Init()
 if C.Chat.Enable ~= true then return end
 
 local _G = _G
@@ -111,3 +113,15 @@ function Fane:ADDON_LOADED(event, addon)
 	end
 end
 Fane:RegisterEvent("ADDON_LOADED")
+	-- Blizzard_CombatLog's ADDON_LOADED fired before PLAYER_LOGIN; fade its quick button.
+	if IsAddOnLoaded("Blizzard_CombatLog") and CombatLogQuickButtonFrame_Custom then
+		CombatLogQuickButtonFrame_Custom:SetAlpha(0.4)
+	end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

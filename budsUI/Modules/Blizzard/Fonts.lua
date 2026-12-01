@@ -1,5 +1,4 @@
 local K, C, L = select(2, ...):unpack()
-if C.General.ReplaceBlizzardFonts ~= true then return end
 
 local GetChatWindowInfo = GetChatWindowInfo
 local Fonts = CreateFrame("Frame", nil, UIParent)
@@ -20,6 +19,7 @@ end
 
 Fonts:RegisterEvent("ADDON_LOADED")
 Fonts:SetScript("OnEvent", function(self, event, addon)
+	if C.General.ReplaceBlizzardFonts ~= true then return end
 	if (addon ~= "budsUI") then return end
 
 	local NORMAL = C.Media.Font

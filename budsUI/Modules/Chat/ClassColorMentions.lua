@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Chat.Enable ~= true then return end
 
 -- Class color mentions (ported from ElvUI): player names in chat messages
@@ -187,3 +189,11 @@ if BubbleLayer and BubbleLayer.Register then
 		end,
 	})
 end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

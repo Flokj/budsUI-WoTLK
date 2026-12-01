@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Chat.Enable ~= true or C.Chat.WhispSound ~= true then return end
 
 local sub = string.sub
@@ -14,4 +16,12 @@ SoundSys:SetScript("OnEvent", function(self, event)
 	if event == "CHAT_MSG_WHISPER" or event == "CHAT_MSG_BN_WHISPER" then
 		PlaySoundFile(C.Media.Whisp_Sound, "Master")
 	end
+end)
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

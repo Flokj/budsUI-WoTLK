@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Bag.Enable ~= true then return end
 
 local tonumber = tonumber
@@ -35,7 +37,6 @@ if InterfaceOptionsDisplayPanelShowFreeBagSpace then
 end
 
 Stuffing = CreateFrame("Frame", nil, UIParent)
-Stuffing:RegisterEvent("ADDON_LOADED")
 Stuffing:RegisterEvent("PLAYER_ENTERING_WORLD")
 Stuffing:SetScript("OnEvent", function(this, event, ...)
 	if IsAddOnLoaded("AdiBags") or IsAddOnLoaded("cargBags_Nivaya") or IsAddOnLoaded("cargBags") or IsAddOnLoaded("Bagnon") or IsAddOnLoaded("Combuctor") then return end
@@ -1812,3 +1813,13 @@ function Stuffing.Menu(self, level)
 	info.tooltipTitle = CLOSE
 	UIDropDownMenu_AddButton(info, level)
 end
+-- ADDON_LOADED("budsUI") fired before PLAYER_LOGIN; init the bags now.
+Stuffing:ADDON_LOADED("budsUI")
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

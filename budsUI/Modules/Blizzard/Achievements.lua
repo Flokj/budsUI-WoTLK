@@ -1,5 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Blizzard.MoveAchievements ~= true then return end
 
 local unpack = unpack
 local CreateFrame, UIParent = CreateFrame, UIParent
@@ -37,5 +36,6 @@ end
 local achframe = CreateFrame("Frame", nil, UIParent)
 achframe:RegisterEvent("VARIABLES_LOADED")
 achframe:SetScript("OnEvent", function()
+	if C.Blizzard.MoveAchievements ~= true then return end
 	AlertFrame_FixAnchors = Reanchor
 end)

@@ -14,6 +14,8 @@ def boot_with_copy_url():
         lua.execute((ROOT / name).read_text(encoding="utf-8-sig"), "budsUI", lua.globals().Engine)
     lua.execute((ROOT / "budsUI/Modules/Chat/CopyUrl.lua").read_text(encoding="utf-8-sig"),
                 "budsUI-0.7.1", lua.globals().Engine)
+    # CopyUrl registers its filter on PLAYER_LOGIN (post-merge, like the client).
+    lua.execute("Fire('PLAYER_LOGIN')")
     return lua
 
 

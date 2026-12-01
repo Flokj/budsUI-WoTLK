@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Chat.Enable ~= true then return end
 
 local BUTTON_SIZE = 20
@@ -112,4 +114,12 @@ scrollModule:SetScript("OnEvent", function(self)
 			createButton(chatFrame)
 		end
 	end
+end)
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

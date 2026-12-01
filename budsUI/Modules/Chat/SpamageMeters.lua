@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Chat.Enable ~= true or C.Chat.DamageMeterSpam ~= true then return end
 
 local ipairs = ipairs
@@ -152,3 +154,11 @@ end
 for _, event in pairs(events) do
 	ChatFrame_AddMessageEventFilter(event, ParseChatEvent)
 end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

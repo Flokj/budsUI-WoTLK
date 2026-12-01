@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.ActionBar.Enable ~= true then return end
 
 local UnitGUID = UnitGUID
@@ -88,7 +90,7 @@ timerFrame:SetScript("OnUpdate", function(self, elapsed)
 end)
 
 local listener = CreateFrame("Frame")
-listener:RegisterEvent("PLAYER_LOGIN")
+
 
 listener:SetScript("OnEvent", function(self, event, ...)
 	if event == "PLAYER_LOGIN" then
@@ -119,4 +121,17 @@ listener:SetScript("OnEvent", function(self, event, ...)
 		timerFrame:Hide()
 		UpdateAllLockouts()
 	end
+end)
+
+	-- LOGIN work once, deterministically (body already runs at login).
+	local fn = listener:GetScript("OnEvent")
+	if fn then fn(listener, "PLAYER_LOGIN") end
+
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

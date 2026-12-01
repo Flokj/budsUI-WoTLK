@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.ActionBar.Enable ~= true then return end
 
 local _G = _G
@@ -64,7 +66,7 @@ local function updateForms()
 	K.ShiftBarUpdate()
 end
 
-bar:RegisterEvent("PLAYER_LOGIN")
+
 bar:RegisterEvent("PLAYER_ENTERING_WORLD")
 bar:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
 bar:RegisterEvent("UPDATE_SHAPESHIFT_USABLE")
@@ -113,4 +115,17 @@ bar:SetScript("OnEvent", function(self, event, ...)
 	else
 		K.ShiftBarUpdate()
 	end
+end)
+
+	-- LOGIN work once, deterministically (body already runs at login).
+	local fn = bar:GetScript("OnEvent")
+	if fn then fn(bar, "PLAYER_LOGIN") end
+
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
 end)

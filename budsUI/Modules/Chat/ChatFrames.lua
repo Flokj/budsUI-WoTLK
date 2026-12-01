@@ -1,4 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
+
+local function Init()
 if C.Chat.Enable ~= true then return end
 
 local _G = _G
@@ -485,3 +487,20 @@ SlashCmdList.BIGCHAT = function(msg, editbox)
 		K.Print(L_CHAT_BIGCHAT_OFF)
 	end
 end
+	-- Blizzard_CombatLog's ADDON_LOADED fired before PLAYER_LOGIN; skin the chat now.
+	if IsAddOnLoaded("Blizzard_CombatLog") then
+		if InCombatLockdown() then
+			UIChat.__pendingStyle = true
+			UIChat:RegisterEvent("PLAYER_REGEN_ENABLED")
+		else
+			SetupChat(UIChat)
+		end
+	end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

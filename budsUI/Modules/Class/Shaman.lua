@@ -1,6 +1,8 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 -- Shaman-only: the UNIT_AURA handler rescans player buffs on every event
+
+local function Init()
 if C.PowerBar.Maelstrom ~= true or K.Class ~= "SHAMAN" then return end
 
 local MAELSTROM_SPELL_ID = 1153817 -- Ascension
@@ -173,3 +175,11 @@ end)
 if K.Movers then
     table.insert(K.Movers, MaelstromAnchor)
 end
+end
+
+local initFrame = CreateFrame("Frame")
+initFrame:RegisterEvent("PLAYER_LOGIN")
+initFrame:SetScript("OnEvent", function(self)
+	self:UnregisterEvent("PLAYER_LOGIN")
+	Init()
+end)

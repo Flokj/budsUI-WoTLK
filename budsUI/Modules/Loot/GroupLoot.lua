@@ -1,5 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Loot.GroupLoot ~= true then return end
 
 local unpack = unpack
 local pairs = pairs
@@ -349,6 +348,7 @@ end
 
 LootRollAnchor:RegisterEvent("ADDON_LOADED")
 LootRollAnchor:SetScript("OnEvent", function(frame, event, addon)
+	if C.Loot.GroupLoot ~= true then return end
 	if addon ~= "budsUI" then return end
 
 	LootRollAnchor:UnregisterEvent("ADDON_LOADED")
