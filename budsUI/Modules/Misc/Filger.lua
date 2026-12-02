@@ -10,6 +10,7 @@ local format = string.format
 local time = time
 local print = print
 local UnitDebuff, UnitBuff = UnitDebuff, UnitBuff
+local UnitCanAttack = UnitCanAttack
 local GetParent = GetParent
 local GetItemInfo = GetItemInfo
 local GetSpellInfo = GetSpellInfo
@@ -57,16 +58,90 @@ T_DE_BUFF_BAR_Anchor:SetSize(C.Filger.BuffsSize, C.Filger.BuffsSize)
 local Filger = {}
 local MyUnits = {player = true, vehicle = true, pet = true}
 
--- 3.3.5 fix: UnitBuff/UnitDebuff(unit, name) returns the FIRST aura, ignoring caster,
--- so a raidmate's DoT can shadow the player's; scan by index and prefer the wanted caster.
+local MAX_AURAS = 40
+local auraPool = {}
+
+local function IsMyUnit(unitCaster)
+	if unitCaster == nil or unitCaster == "" then return false end
+	if MyUnits[unitCaster] or unitCaster == K.Name then return true end
+	return UnitIsUnit(unitCaster, "player") or UnitIsUnit(unitCaster, "vehicle") or UnitIsUnit(unitCaster, "pet")
+end
+
 local function IsPreferredCaster(unitCaster, wantCaster)
-	if MyUnits[unitCaster] then
-		return true
+	if IsMyUnit(unitCaster) then return true end
+	if not unitCaster or wantCaster == nil or wantCaster == "all" or wantCaster == 1 then return false end
+	return unitCaster == wantCaster
+end
+
+local function CasterMatches(unitID, unitCaster, wantCaster)
+	if wantCaster == "all" then return true end
+	if IsMyUnit(unitCaster) then return true end
+	if unitCaster == nil or unitCaster == "" then
+		return wantCaster == nil or not UnitCanAttack("player", unitID)
 	end
-	if wantCaster ~= nil and wantCaster ~= "all" and unitCaster == wantCaster then
-		return true
+	if wantCaster == nil or wantCaster == 1 then return false end
+	return unitCaster == wantCaster
+end
+
+local function GetAuraList(unitID, isBuff)
+	local cache = auraPool[unitID]
+	if not cache then
+		cache = {}
+		auraPool[unitID] = cache
 	end
-	return false
+	local list = cache[isBuff]
+	if list then return list end
+	list = {}
+	cache[isBuff] = list
+	local scan = isBuff and UnitBuff or UnitDebuff
+	local used = 0
+	for i = 1, MAX_AURAS do
+		local name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID = scan(unitID, i)
+		if not name then
+			if not icon then break end
+		else
+			used = used + 1
+			list[used] = {
+				name = name, rank = rank, icon = icon, count = count, debuffType = debuffType,
+				duration = duration, expirationTime = expirationTime, unitCaster = unitCaster,
+				isStealable = isStealable, shouldConsolidate = shouldConsolidate, spellID = spellID,
+			}
+		end
+	end
+	return list
+end
+
+local function FindAura(unitID, isBuff, inSpellID, spn, wantCaster)
+	local list = GetAuraList(unitID, isBuff)
+	local unknown, fallback
+	for i = 1, #list do
+		local aura = list[i]
+		if (inSpellID and aura.spellID == inSpellID) or (spn and aura.name == spn) then
+			if IsPreferredCaster(aura.unitCaster, wantCaster) then
+				return aura
+			elseif aura.unitCaster == nil or aura.unitCaster == "" then
+				if unknown == nil or (aura.expirationTime or 0) > (unknown.expirationTime or 0) then
+					unknown = aura
+				end
+			elseif fallback == nil or (aura.expirationTime or 0) > (fallback.expirationTime or 0) then
+				fallback = aura
+			end
+		end
+	end
+	return unknown or fallback
+end
+
+local function ReturnAura(aura)
+	if not aura then return nil end
+	return aura.name, aura.rank, aura.icon, aura.count, aura.debuffType, aura.duration, aura.expirationTime, aura.unitCaster, aura.isStealable, aura.shouldConsolidate, aura.spellID
+end
+
+function Filger:UnitBuff(unitID, inSpellID, spn, absID, wantCaster)
+	return ReturnAura(FindAura(unitID, true, inSpellID, spn, wantCaster))
+end
+
+function Filger:UnitDebuff(unitID, inSpellID, spn, absID, wantCaster)
+	return ReturnAura(FindAura(unitID, false, inSpellID, spn, wantCaster))
 end
 
 function Filger:TooltipOnEnter()
@@ -81,52 +156,6 @@ end
 
 function Filger:TooltipOnLeave()
 	GameTooltip:Hide()
-end
-
-function Filger:UnitBuff(unitID, inSpellID, spn, absID, wantCaster)
-	if not spn then return nil end
-	-- NOTE (3.3.5): UnitBuff(unit, i) returns only 10 values (spellID always nil); scan on the resolved name only.
-	local fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID
-	local foundFallback = false
-	for i = 1, 40 do
-		local name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID = UnitBuff(unitID, i)
-		if not name then break end
-		if name == spn then
-			if IsPreferredCaster(unitCaster, wantCaster) then
-				return name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID
-			elseif not foundFallback then
-				fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID = name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID
-				foundFallback = true
-			end
-		end
-	end
-	if foundFallback then
-		return fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID
-	end
-	return nil
-end
-
-function Filger:UnitDebuff(unitID, inSpellID, spn, absID, wantCaster)
-	if not spn then return nil end
-	-- NOTE (3.3.5): UnitDebuff(unit, i) returns only 10 values (spellID always nil); scan on the resolved name only.
-	local fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID
-	local foundFallback = false
-	for i = 1, 40 do
-		local name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID = UnitDebuff(unitID, i)
-		if not name then break end
-		if name == spn then
-			if IsPreferredCaster(unitCaster, wantCaster) then
-				return name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID
-			elseif not foundFallback then
-				fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID = name, rank, icon, count, debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellID
-				foundFallback = true
-			end
-		end
-	end
-	if foundFallback then
-		return fbName, fbRank, fbIcon, fbCount, fbDebuffType, fbDuration, fbExpirationTime, fbUnitCaster, fbIsStealable, fbShouldConsolidate, fbSpellID
-	end
-	return nil
 end
 
 function Filger:UpdateCD()
@@ -277,31 +306,24 @@ function Filger:DisplayActives()
 		index = index + 1
 	end
 
-	if not self.sortedIndex then self.sortedIndex = {} end
-
-	for n in pairs(self.sortedIndex) do
-		self.sortedIndex[n] = 999
-	end
-
-	local activeCount = 1
-	local limit = (32 * 12)/self.IconSize
+	local order = {}
 	for n in pairs(self.actives) do
-		self.sortedIndex[activeCount] = n
-		activeCount = activeCount + 1
-		if activeCount > limit then activeCount = limit end
+		order[#order + 1] = n
 	end
-	table.sort(self.sortedIndex)
+	table.sort(order)
+
+	local limit = (32 * 12)/self.IconSize
 
 	index = 1
 
-	for n in pairs(self.sortedIndex) do
-		if n >= activeCount then
+	for n = 1, #order do
+		if index > limit then
 			break
 		end
-		local activeIndex = self.sortedIndex[n]
+		local activeIndex = order[n]
 		local value = self.actives[activeIndex]
 		local bar = self.bars[index]
-		bar.spellName = GetSpellInfo(value.spid)
+		bar.spellName = value.spid and GetSpellInfo(value.spid)
 		if self.Mode == "BAR" then
 			bar.spellname:SetText(bar.spellName)
 		end
@@ -363,6 +385,10 @@ function Filger:OnEvent(event, unit)
 		local needUpdate = false
 		local id = self.Id
 
+		for key in pairs(auraPool) do
+			auraPool[key] = nil
+		end
+
 		for i = 1, #C["filger_spells"][K.Class][id], 1 do
 			local data = C["filger_spells"][K.Class][id][i]
 			local found = false
@@ -371,10 +397,10 @@ function Filger:OnEvent(event, unit)
 
 			if data.filter == "BUFF" then
 				local caster, spn, expirationTime
-				spn, _, _ = GetSpellInfo(data.spellID)
+				spn = data.spn or GetSpellInfo(data.spellID)
 				if spn then
 					name, _, icon, count, _, duration, expirationTime, caster, _, _, spid = Filger:UnitBuff(data.unitID, data.spellID, spn, data.absID, data.caster)
-					if name and (data.caster ~= 1 and (caster == data.caster or data.caster == "all") or MyUnits[caster]) then
+					if name and CasterMatches(data.unitID, caster, data.caster) then
 						if not data.count or count >= data.count then
 							start = expirationTime - duration
 							found = true
@@ -383,10 +409,10 @@ function Filger:OnEvent(event, unit)
 				end
 			elseif data.filter == "DEBUFF" then
 				local caster, spn, expirationTime
-				spn, _, _ = GetSpellInfo(data.spellID)
+				spn = data.spn or GetSpellInfo(data.spellID)
 				if spn then
 					name, _, icon, count, _, duration, expirationTime, caster, _, _, spid = Filger:UnitDebuff(data.unitID, data.spellID, spn, data.absID, data.caster)
-					if name and (data.caster ~= 1 and (caster == data.caster or data.caster == "all") or MyUnits[caster]) then
+					if name and CasterMatches(data.unitID, caster, data.caster) then
 						start = expirationTime - duration
 						found = true
 					end
@@ -512,6 +538,7 @@ if C["filger_spells"] and C["filger_spells"][K.Class] then
 			local spn
 			if data[j].spellID then
 				spn = GetSpellInfo(data[j].spellID)
+				data[j].spn = spn
 			else
 				local slotLink = GetInventoryItemLink("player", data[j].slotID)
 				if slotLink then

@@ -132,6 +132,17 @@ local SPECS = {
 local frame
 local panes = {}
 local view = { pet = false, group = 1 }
+local glyphRetries, glyphRetryPending = 0, nil
+
+local function hasGlyphData()
+	local numSockets = GetNumGlyphSockets() or 0
+	for socket = 1, numSockets do
+		if GetGlyphSocketInfo(socket, view.group) then
+			return true
+		end
+	end
+	return false
+end
 
 -- budsUI replacements for the donor ns.* skin helpers.
 local function setShown(region, shown)
@@ -1022,6 +1033,16 @@ local function refresh()
 		glyphPanel:SetPoint("TOPLEFT", panes[numTabs], "TOPRIGHT", PANE_GAP, 0)
 		updateGlyphs(height, numGroups)
 		glyphPanel:Show()
+		if hasGlyphData() then
+			glyphRetries = 0
+		elseif not glyphRetryPending and glyphRetries < 5 then
+			glyphRetryPending = true
+			glyphRetries = glyphRetries + 1
+			K.Scheduler.After(1, function()
+				glyphRetryPending = nil
+				refresh()
+			end)
+		end
 	else
 		glyphPanel:Hide()
 	end

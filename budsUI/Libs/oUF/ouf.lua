@@ -252,13 +252,13 @@ local function togglemenu(self, unit)
 	end
 
 	if(secureDropdown.openedFor and secureDropdown.openedFor ~= self) then
-		CloseDropDownMenus()
+		securecall(CloseDropDownMenus)
 	end
 
 	secureDropdown.unit = string.lower(unit)
 	secureDropdown.openedFor = self
 
-	ToggleDropDownMenu(1, nil, secureDropdown, 'cursor')
+	securecall(ToggleDropDownMenu, 1, nil, secureDropdown, 'cursor')
 end
 
 local function onShow(self)
