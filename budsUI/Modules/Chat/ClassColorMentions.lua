@@ -1,8 +1,5 @@
 local K, C, L, _ = select(2, ...):unpack()
 
-local function Init()
-if C.Chat.Enable ~= true then return end
-
 -- Class color mentions (ported from ElvUI): player names in chat messages
 -- and chat bubbles get colored by their class.
 
@@ -121,6 +118,7 @@ local CHAT_EVENTS = {
 -- No ElvUI message pipeline here: a plain 3.3.5 chat filter is the hook. The sender
 -- GUID (arg12) sits at select(10, ...) after (self, event, message=arg1, author=arg2).
 local function ChatMentionFilter(self, event, message, author, ...)
+	if C.Chat.Enable ~= true then return end
 	GetPlayerInfo(select(10, ...))
 	if C.Chat.ClassColorMentions ~= true then return end
 	local newMessage = CheckKeyword(message)
@@ -132,6 +130,9 @@ end
 for _, event in ipairs(CHAT_EVENTS) do
 	ChatFrame_AddMessageEventFilter(event, ChatMentionFilter)
 end
+
+local function Init()
+if C.Chat.Enable ~= true then return end
 
 -- Cache local player and current group/raid members into ClassNames immediately on roster updates.
 local function ScanRoster()
