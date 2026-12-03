@@ -295,6 +295,7 @@ local function hidePlateUI(plate)
 		overlay:Hide()
 	end
 	plate.cb:Hide()
+	plate.cb:SetAlpha(0)
 	if plate.raidicon then plate.raidicon:Hide() end
 	if plate.threat then plate.threat:Hide() end
 	if plate.class then plate.class:Hide() end
@@ -321,6 +322,7 @@ local function showPlateUI(plate)
 	end
 	if plate.threat then plate.threat:Show() end
 	if plate.class then plate.class:Show() end
+	plate.cb:SetAlpha(1)
 	-- cb/raidicon stay hidden on purpose - Blizzard restores them on the
 	-- next hover/cast/raid target (RestoreBlacklistShow rule).
 end

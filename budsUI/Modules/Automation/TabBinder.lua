@@ -26,11 +26,6 @@ TabBinder:SetScript("OnEvent", function(self, event, ...)
 		if RTBChatMessage == ERR_DUEL_REQUESTED then
 			event = "DUEL_REQUESTED"
 		end
-	elseif event == "ZONE_CHANGED_NEW_AREA" then
-		if InCombatLockdown() then
-			RTB_ZoneChangedInCombat = true
-			return
-		end
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		if not RTB_Fail and not RTB_ZoneChangedInCombat then
 			return
@@ -39,6 +34,10 @@ TabBinder:SetScript("OnEvent", function(self, event, ...)
 	end
 
 	if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_REGEN_ENABLED" or event == "DUEL_REQUESTED" or event == "DUEL_FINISHED" then
+		if InCombatLockdown() then
+			RTB_ZoneChangedInCombat = true
+			return
+		end
 		local RTB_BindSet = GetCurrentBindingSet()
 		local RTB_PVPType = GetZonePVPInfo()
 		local _, RTB_ZoneType = IsInInstance()

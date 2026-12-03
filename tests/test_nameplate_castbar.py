@@ -132,18 +132,15 @@ class NameplateCastbarTests(unittest.TestCase):
         # Clear state between scenarios.
         self.lua.execute("Test.unitNames, Test.unitGUIDs, Test.casting, Test.channeling = nil, nil, nil, nil")
 
-    def test_stuck_bar_with_no_live_cast_is_hidden_after_grace(self):
-        # Simulates the Searing Totem case: the stock plate bar is up but the
-        # plate has no resolvable unit and no live cast (enemy totem placement).
+    def test_unresolved_plate_bar_is_left_to_the_client(self):
+        # A totem or a non-target mob casting: the plate has no resolvable unit,
+        # so the pass must not judge the cast and must not blink the bar.
         make_plate(self.lua, "Searing Totem")
         self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
-        self.lua.execute(TICK)  # first pass: stale timer armed, bar kept
-        self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
-        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.shown"), True)
-        self.lua.execute("Test.now = 101.5")  # grace (1s) elapsed
         self.lua.execute(TICK)
-        self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), False)
-        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.shown"), False)
+        self.lua.execute("Test.now = 101.5")
+        self.lua.execute(TICK)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
 
     def test_recent_bar_with_no_live_cast_is_kept(self):
         # A player cast just ended: the client hides bar+icon on its own; the
@@ -156,16 +153,19 @@ class NameplateCastbarTests(unittest.TestCase):
         self.lua.execute(TICK)
         self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
 
-    def test_stale_bar_after_caster_recycle_is_hidden(self):
-        # The caster plate was rebound to the totem (or the cast ended) while
-        # the client left the bar up: plate resolves nothing -> hidden.
-        make_plate(self.lua, "Searing Totem")
+    def test_stale_bar_on_resolved_unit_is_hidden_after_grace(self):
+        # The plate still resolves to a unit that is not casting: the bar is
+        # stale (the client missed the stop) and gets hidden.
+        make_plate(self.lua, "Shammy")
+        self.lua.execute("Test.unitNames = { target = 'Shammy' }")
+        self.lua.execute("Test.unitGUIDs = { target = '0xF13000000010E259' }")
         self.lua.execute("Test.plate.guid = '0xF13000000010E259'")
         self.lua.execute(TICK)
         self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
         self.lua.execute("Test.now = 101.5")
         self.lua.execute(TICK)
         self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), False)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.shown"), False)
 
     def test_live_cast_on_resolved_unit_keeps_bar(self):
         make_plate(self.lua, "Shammy")

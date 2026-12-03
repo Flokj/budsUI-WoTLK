@@ -1377,12 +1377,14 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 				local now = GetTime()
 				if UpdateCastSpell(frame.cb) then
 					frame.cb.staleSince = nil
-				else
+				elseif frame.cb.castUnit then
 					frame.cb.staleSince = frame.cb.staleSince or now
 					if now - frame.cb.staleSince >= STALE_CAST_GRACE then
 						if frame.cb.icon then frame.cb.icon:Hide() end
 						frame.cb:Hide()
 					end
+				else
+					frame.cb.staleSince = nil
 				end
 			end
 
