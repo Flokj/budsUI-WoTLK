@@ -248,7 +248,7 @@ end
 
 local function Candidate(bar, guid, now)
 	local plate = bar:GetParent()
-	if not plate:IsShown() or plate.hide then return end
+	if not plate:IsShown() or plate.hide or plate.totemSuppressed then return end
 	local record = bar.activeCast or bar.stoppedCast
 	if not record or record.guid ~= guid then return end
 	if plate.guid and plate.guid ~= guid then return end
@@ -313,6 +313,8 @@ function Feedback.Setup(bar)
 end
 
 function Feedback.Update(bar, unit, spell, texture, startTime, endTime)
+	local plate = bar:GetParent()
+	if plate and (plate.hide or plate.totemSuppressed) then return false end
 	local guid = unit and UnitGUID(unit)
 	if spell and guid then
 		if sameCast(bar.suppressedCast, guid, spell, startTime) then return false end

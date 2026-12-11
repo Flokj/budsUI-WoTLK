@@ -235,6 +235,38 @@ class TotemIconModeTests(unittest.TestCase):
         self.assertEqual(self.lua.execute("return Test.plate.totem.shown"), False)
         self.assertEqual(self.lua.execute("return Test.plate.totemConcealed"), True)
 
+    def test_totem_icon_mode_suppresses_and_restores_the_castbar(self):
+        make_plate(self.lua, "Spell 2484")
+        self.lua.execute("Test.plate.cb.icon = CreateFrame('Texture')")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        self.assertEqual(self.lua.execute("return Test.plate.totemSuppressed"), True)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.alpha"), 0)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.alpha"), 0)
+        self.lua.execute("C.Nameplate.TotemIcons = false")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        self.assertEqual(self.lua.execute("return Test.plate.totemSuppressed"), None)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.alpha"), 1)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.alpha"), 1)
+
+    def test_client_reshow_of_castbar_stays_invisible(self):
+        make_plate(self.lua, "Spell 2484")
+        self.lua.execute("Test.plate.cb.icon = CreateFrame('Texture')")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        # The 3.3.5 client calls cb:Show() then cbicon:Show() every frame.
+        self.lua.execute("Test.plate.cb:Show(); Test.plate.cb.icon:Show()")
+        self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), False)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.shown"), True)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.alpha"), 0)
+
+    def test_concealed_totem_keeps_castbar_suppressed(self):
+        make_plate(self.lua, "Spell 3599")
+        self.lua.execute("Test.plate.cb.icon = CreateFrame('Texture')")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        self.assertEqual(self.lua.execute("return Test.plate.totemSuppressed"), True)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.alpha"), 0)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon.alpha"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

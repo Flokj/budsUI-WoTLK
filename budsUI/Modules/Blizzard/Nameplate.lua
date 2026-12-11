@@ -267,7 +267,7 @@ local function UpdateCastSpell(bar)
 	-- a trustworthy notInterruptible flag. Aura immunity is checked separately.
 	if not CAST_LOCK_UNITS[unit] then locked = nil end
 	bar.castLocked = locked
-	if bar.icon and texture then bar.icon:SetTexture(texture) end
+	if bar.icon and texture then bar.icon:SetTexture(texture); bar.icon:Show() end
 	local text = C.Nameplate.CastBarName == true and spell or ""
 	if bar.name and bar.name:GetText() ~= (text or "") then
 		bar.name:SetText(text or "")
@@ -293,12 +293,27 @@ local function ClearCastSpell(bar)
 	bar.castLocked = nil
 	bar.castUnit = nil
 	bar.staleSince = nil
+	if bar.icon then bar.icon:Hide() end
 	if bar.name then bar.name:SetText("") end
 	if bar.target then bar.target:SetText(""); bar.target:SetAlpha(1) end
 	if bar.time then bar.time:SetText("") end
 end
 
 local function CastTextUpdate(frame, curValue)
+	local plate = frame:GetParent()
+	if plate and (plate.hide or plate.totemSuppressed) then
+		if frame.icon then
+			frame.icon:SetAlpha(0)
+			frame.icon:Hide()
+		end
+		if frame.shield then
+			frame.shield:SetAlpha(0)
+			frame.shield:Hide()
+		end
+		frame:SetAlpha(0)
+		frame:Hide()
+		return
+	end
 	UpdateCastSpell(frame)
 	-- The right side is the cast target, not a countdown (FrostAtomUI layout).
 	frame.time:SetText("")
@@ -380,7 +395,10 @@ local function ApplyBlacklistHide(frame)
 	frame.hp:SetAlpha(0)
 	if frame.cb and K.NamePlateCastEnhancements then K.NamePlateCastEnhancements.Reset(frame.cb) end
 	if frame.healerIcon then frame.healerIcon:Hide() end
-	if frame.cb then frame.cb:Hide() end
+	if frame.cb then
+		frame.cb:SetAlpha(0)
+		frame.cb:Hide()
+	end
 	if frame.overlay then frame.overlay:Hide() end
 	if frame.raidicon then frame.raidicon:Hide() end
 	if frame.threat then frame.threat:Hide() end
@@ -396,8 +414,14 @@ local function ApplyBlacklistHide(frame)
 	if hp.backdrop then hp.backdrop:Hide() end
 	if frame.cb then
 		if frame.cb.backdrop then frame.cb.backdrop:Hide() end
-		if frame.cb.icon then frame.cb.icon:Hide() end
-		if frame.cb.shield then frame.cb.shield:Hide() end
+		if frame.cb.icon then
+			frame.cb.icon:SetAlpha(0)
+			frame.cb.icon:Hide()
+		end
+		if frame.cb.shield then
+			frame.cb.shield:SetAlpha(0)
+			frame.cb.shield:Hide()
+		end
 	end
 	if frame.class then frame.class:Hide() end
 	if frame.class and frame.class.Glow then frame.class.Glow:Hide() end
@@ -440,8 +464,18 @@ local function RestoreBlacklistShow(frame)
 		if hp.elite then hp.elite:Show() end
 	end
 	if frame.threat then frame.threat:Show() end
-	if frame.cb and frame.cb.backdrop then frame.cb.backdrop:Show() end
-	if frame.cb and frame.cb.shield then frame.cb.shield:Show() end
+	if frame.cb then
+		frame.cb:SetAlpha(1)
+		if frame.cb.backdrop then frame.cb.backdrop:Show() end
+		if frame.cb.icon then
+			frame.cb.icon:SetAlpha(1)
+			frame.cb.icon:Hide()
+		end
+		if frame.cb.shield then
+			frame.cb.shield:SetAlpha(1)
+			frame.cb.shield:Show()
+		end
+	end
 	if frame.class then frame.class:Show() end
 	-- cb/overlay/raidicon/cb.icon stay hidden on purpose - Blizzard restores them on the next cast/hover/raid target.
 	frame.hide = false
@@ -495,8 +529,17 @@ local function OnHide(frame)
 	frame.hp:SetStatusBarColor(frame.hp.rcolor, frame.hp.gcolor, frame.hp.bcolor)
 	frame.hp:SetScale(1)
 	frame.overlay:Hide()
+	frame.totemSuppressed = nil
+	frame.cb:SetAlpha(1)
 	frame.cb:Hide()
 	frame.cb:SetScale(1)
+	if frame.cb.icon then
+		frame.cb.icon:SetAlpha(1)
+		frame.cb.icon:Hide()
+	end
+	if frame.cb.shield then
+		frame.cb.shield:SetAlpha(1)
+	end
 	frame.unit = nil
 	frame.guid = nil
 	frame.boundName = nil
@@ -753,13 +796,26 @@ local function SkinObjects(frame, nameFrame)
 	if K.NamePlateCastEnhancements then K.NamePlateCastEnhancements.Setup(cb) end
 	cb:HookScript("OnValueChanged", CastTextUpdate)
 	cb:HookScript("OnShow", function(bar)
+		local plate = bar:GetParent()
+		if plate and (plate.hide or plate.totemSuppressed) then
+			if bar.icon then
+				bar.icon:SetAlpha(0)
+				bar.icon:Hide()
+			end
+			if bar.shield then
+				bar.shield:SetAlpha(0)
+				bar.shield:Hide()
+			end
+			bar:SetAlpha(0)
+			bar:Hide()
+			return
+		end
 		bar.last = nil
 		LayoutCastIcon(bar)
 		UpdateCastSpell(bar)
 	end)
 	cb:HookScript("OnHide", ClearCastSpell)
 	frame.cb = cb
-	if cb:IsShown() then UpdateCastSpell(cb) end
 
 	-- Aura icons are owned by the NamePlateAuras engine and bound once per
 	-- update pass by ResolvePlateAuras (one plate per guid).
@@ -799,6 +855,13 @@ local function SkinObjects(frame, nameFrame)
 		K.NameplateTotems_Setup(frame)
 	end
 	frames[frame] = true
+	if frame:IsShown() then
+		OnPlateShow(frame)
+		frame.blacklistChecked = true
+	end
+	if cb:IsShown() and not frame.hide and not frame.totemSuppressed then
+		UpdateCastSpell(cb)
+	end
 end
 
 local function UpdateThreat(frame, elapsed)
@@ -1373,7 +1436,7 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 			end
 			
 			-- Refresh spell text independently of mouseover and of the aura option.
-			if not frame.hide and frame.cb:IsShown() then
+			if not frame.hide and not frame.totemSuppressed and frame.cb:IsShown() then
 				local now = GetTime()
 				if UpdateCastSpell(frame.cb) then
 					frame.cb.staleSince = nil
@@ -1415,7 +1478,7 @@ end, "NamePlates"))
 -- regular pass still refreshes all live bars, so mouseover is never required.
 local function RefreshCastTargets()
 	for frame in pairs(frames) do
-		if frame:IsShown() and not frame.hide and frame.cb and frame.cb:IsShown() then
+		if frame:IsShown() and not frame.hide and not frame.totemSuppressed and frame.cb and frame.cb:IsShown() then
 			UpdateCastSpell(frame.cb)
 		end
 	end
@@ -1424,7 +1487,7 @@ function NamePlates:UNIT_AURA(unit)
 	if not unit then return end
 	for frame in pairs(frames) do
 		local bar = frame.cb
-		if frame:IsShown() and not frame.hide and bar and bar:IsShown() and bar.castUnit
+		if frame:IsShown() and not frame.hide and not frame.totemSuppressed and bar and bar:IsShown() and bar.castUnit
 			and (bar.castUnit == unit or UnitIsUnit(bar.castUnit, unit)) then
 			bar.immunityNextScan = nil
 			UpdateCastSpell(bar)

@@ -278,6 +278,40 @@ local function restoreHit(plate)
 	plate.totemW, plate.totemH = nil, nil
 end
 
+local function suppressCastBar(plate, resetEnhancements)
+	plate.totemSuppressed = true
+	local cb = plate.cb
+	if not cb then return end
+	if resetEnhancements and K.NamePlateCastEnhancements then
+		K.NamePlateCastEnhancements.Reset(cb)
+	end
+	cb:SetAlpha(0)
+	if cb:IsShown() then cb:Hide() end
+	if cb.icon then
+		cb.icon:SetAlpha(0)
+		if cb.icon:IsShown() then cb.icon:Hide() end
+	end
+	if cb.shield then
+		cb.shield:SetAlpha(0)
+		if cb.shield:IsShown() then cb.shield:Hide() end
+	end
+end
+
+local function restoreCastBar(plate)
+	plate.totemSuppressed = nil
+	local cb = plate.cb
+	if not cb then return end
+	cb:SetAlpha(1)
+	if cb.icon then
+		cb.icon:SetAlpha(1)
+		cb.icon:Hide()
+	end
+	if cb.shield then
+		cb.shield:SetAlpha(1)
+		cb.shield:Hide()
+	end
+end
+
 -- Hide the skinned plate UI. The hover overlay is Blizzard-driven and
 -- re-shows itself on mouseover, so its texture is emptied too: a re-show
 -- of an empty texture renders nothing (kills the old-plate highlight).
@@ -294,8 +328,7 @@ local function hidePlateUI(plate)
 		overlay:SetTexture("")
 		overlay:Hide()
 	end
-	plate.cb:Hide()
-	plate.cb:SetAlpha(0)
+	suppressCastBar(plate, true)
 	if plate.raidicon then plate.raidicon:Hide() end
 	if plate.threat then plate.threat:Hide() end
 	if plate.class then plate.class:Hide() end
@@ -305,6 +338,7 @@ end
 
 -- Bring the skinned plate UI back (icon mode off / unfiltered / recycle).
 local function showPlateUI(plate)
+	restoreCastBar(plate)
 	local hp = plate.hp
 	hp:SetAlpha(1)
 	if hp.backdrop then hp.backdrop:Show() end
@@ -322,7 +356,6 @@ local function showPlateUI(plate)
 	end
 	if plate.threat then plate.threat:Show() end
 	if plate.class then plate.class:Show() end
-	plate.cb:SetAlpha(1)
 	-- cb/raidicon stay hidden on purpose - Blizzard restores them on the
 	-- next hover/cast/raid target (RestoreBlacklistShow rule).
 end
@@ -375,6 +408,8 @@ local function concealTotem(plate)
 		if K.NameplateHitRect_Update then
 			K.NameplateHitRect_Update(plate, plate.totemW or plate:GetWidth(), 0, true)
 		end
+	else
+		suppressCastBar(plate, false)
 	end
 end
 
@@ -404,6 +439,8 @@ function K.NameplateTotems_Update(plate)
 	end
 
 	enterIconMode(plate, spellId)
+
+	suppressCastBar(plate, false)
 
 	-- Target bump: 1.2x while this totem is the target; 0.4s debounce
 	-- so a fast target-away does not blink the size at the 0.2s cadence.
@@ -553,6 +590,15 @@ function K.NameplateTotems_Setup(frame)
 	totem.pulseColor = pulseColor
 	mode[frame] = nil
 	frame.totem = totem
+
+	if frame.cb and not frame.totemCastHooked then
+		frame.totemCastHooked = true
+		frame.cb:HookScript("OnShow", function(bar)
+			if mode[frame] or frame.totemConcealed or frame.totemSuppressed then
+				suppressCastBar(frame, false)
+			end
+		end)
+	end
 end
 
 -- Totem icon must never leak through the blacklist: hide and release.
