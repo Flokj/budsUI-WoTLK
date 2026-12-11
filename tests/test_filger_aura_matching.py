@@ -1,8 +1,10 @@
 """Filger aura lookup: own DoTs must survive identical copies from other casters.
 
-3.3.5 UnitBuff/UnitDebuff(unit, i) return every aura instance (11 values,
+3.3.5 UnitAura(unit, i, filter) returns every aura instance (11 values,
 spellId at the end), so a name-only first match can hide the player's own
 copy behind a raidmate's — and a rank-shifted copy carries a different id.
+Filger scans "HARMFUL|PLAYER"/"HELPFUL|PLAYER" first: the unfiltered list is
+truncated by the client (~40 slots) and can push a fresh player DoT out of it.
 """
 from pathlib import Path
 from typing import Any
@@ -33,11 +35,33 @@ local function aura_at(list, index)
     return aura.name, aura.rank, aura.icon, aura.count, aura.debuffType,
         aura.duration, aura.expires, aura.caster, nil, nil, aura.spellID
 end
+-- 3.3.5: the client truncates the unfiltered aura list (~40 slots); the
+-- "|PLAYER" filter returns only the player's auras, so nothing is lost.
+local MAX_UNFILTERED = 40
+local function scan_auras(unit, index, filter)
+    local entry = Test.auras[unit]
+    local kind = "debuff"
+    if filter and filter:find("HELPFUL", 1, true) then kind = "buff" end
+    local list = entry and entry[kind]
+    if not list then return nil end
+    if filter and filter:find("PLAYER", 1, true) then
+        local own = {}
+        for i = 1, #list do
+            if list[i].caster == "player" then own[#own + 1] = list[i] end
+        end
+        return aura_at(own, index)
+    end
+    if index > MAX_UNFILTERED then return nil end
+    return aura_at(list, index)
+end
+function UnitAura(unit, index, filter)
+    return scan_auras(unit, index, filter)
+end
 function UnitDebuff(unit, index)
-    return aura_at(Test.auras[unit] and Test.auras[unit].debuff, index)
+    return scan_auras(unit, index, "HARMFUL")
 end
 function UnitBuff(unit, index)
-    return aura_at(Test.auras[unit] and Test.auras[unit].buff, index)
+    return scan_auras(unit, index, "HELPFUL")
 end
 function IsAddOnLoaded() return false end
 function UnitIsUnit(a, b)
@@ -279,6 +303,25 @@ class FilgerOwnAuraTests(unittest.TestCase):
             } }
         """)
         self.assertEqual(self.event(lua, "player"), ["IconSheep"])
+
+    def test_own_dot_past_unfiltered_scan_limit_is_shown(self) -> None:
+        # the client shows only the first ~40 debuffs without a "|PLAYER"
+        # filter; a fresh DoT on a fully dotted boss must still appear
+        lua = boot()
+        auras = []
+        for i in range(1, 55):
+            auras.append(
+                "{ name = 'Raid Debuff %d', icon = 'IconRaid%d', count = 1,"
+                " debuffType = 'Magic', duration = 10, expires = 110,"
+                " caster = 'raid%d', spellID = %d }" % (i, i, (i % 25) + 1, 100000 + i)
+            )
+        auras.append(
+            "{ name = 'Shadow Word: Pain', icon = 'IconSWP', count = 1,"
+            " debuffType = 'Magic', duration = 18, expires = 118,"
+            " caster = 'player', spellID = 48125 }"
+        )
+        lua.execute("Test.auras.target = { debuff = { %s } }" % ", ".join(auras))
+        self.assertEqual(self.event(lua), ["IconSWP"])
 
     def test_icon_cap_keeps_config_order(self) -> None:
         lua = boot()
