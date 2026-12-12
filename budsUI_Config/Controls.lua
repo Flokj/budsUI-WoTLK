@@ -767,7 +767,6 @@ local function createEditBox(parent, width, numeric)
 	end
 	if numeric then
 		box:SetMaxLetters(9)
-		box:SetNumeric(true)
 	end
 	box:HookScript("OnEditFocusGained", function(self)
 		self.editing = true

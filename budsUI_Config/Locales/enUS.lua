@@ -121,7 +121,8 @@ L_GUI_CHAT_SOCIAL_BUTTON = "Social button"
 -- Cooldown Localization
 L_GUI_COOLDOWN = "Cooldown"
 L_GUI_COOLDOWN_ENABLE = "Enable UI cooldown module"
-L_GUI_COOLDOWN_FONT_SIZE = "Cooldown font size"
+L_GUI_COOLDOWN_FONT_SIZE = "Action bars font size"
+L_GUI_COOLDOWN_FONT_SIZE_AURA = "Auras font size"
 L_GUI_COOLDOWN_THRESHOLD = "Cooldown threshold number"
 L_GUI_COOLDOWN_IGNORE_WEAKAURAS = "Ignore WeakAuras cooldowns"
 -- Errors Localization

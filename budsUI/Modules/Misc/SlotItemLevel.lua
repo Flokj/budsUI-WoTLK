@@ -4,6 +4,8 @@ local _G = _G
 local pairs = pairs
 
 local GetInventoryItemID = GetInventoryItemID
+local GetInventoryItemLink = GetInventoryItemLink
+local GetInventoryItemTexture = GetInventoryItemTexture
 local GetInventorySlotInfo = GetInventorySlotInfo
 local GetItemInfo = GetItemInfo
 local GetItemQualityColor = GetItemQualityColor
@@ -18,6 +20,17 @@ local slots = {
 
 local frame = CreateFrame("Frame")
 local updatePendingCombat = false
+
+-- itemID can read as nil for a moment after a zone change (arena exit), so fall back to the link
+local function SlotItemID(unit, slotID)
+	local itemID = GetInventoryItemID(unit, slotID)
+	if itemID then return itemID end
+
+	local link = GetInventoryItemLink(unit, slotID)
+	if link then
+		return tonumber(link:match("item:(%d+)"))
+	end
+end
 
 local function CreateButtonsText(baseName)
 	for _, slot in pairs(slots) do
@@ -52,7 +65,7 @@ local function UpdateButtonsText(baseName)
 		local button = _G[baseName..slot]
 		if button and button.t then
 			local slotID = GetInventorySlotInfo(slot)
-			local itemID = GetInventoryItemID(unit, slotID)
+			local itemID = SlotItemID(unit, slotID)
 
 			if itemID then
 				local _, _, rarity, itemLevel = GetItemInfo(itemID)
@@ -65,7 +78,7 @@ local function UpdateButtonsText(baseName)
 						button.t:SetTextColor(1, 1, 1)
 					end
 				end
-			else
+			elseif not GetInventoryItemTexture(unit, slotID) then
 				button.t:SetText("")
 			end
 		end
@@ -85,6 +98,7 @@ local function InitInspectUI()
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")
+frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 
@@ -93,12 +107,19 @@ frame:SetScript("OnEvent", function(self, event, arg1)
 	if event == "PLAYER_LOGIN" then
 		CreateButtonsText("Character")
 		UpdateButtonsText("Character")
+		if CharacterFrame then
+			CharacterFrame:HookScript("OnShow", function() UpdateButtonsText("Character") end)
+		end
 
 		if IsAddOnLoaded("Blizzard_InspectUI") or InspectFrame then
 			InitInspectUI()
 		else
 			self:RegisterEvent("ADDON_LOADED")
 		end
+
+	elseif event == "PLAYER_ENTERING_WORLD" then
+		UpdateButtonsText("Character")
+		UpdateButtonsText("Inspect")
 
 	elseif event == "ADDON_LOADED" and arg1 == "Blizzard_InspectUI" then
 		InitInspectUI()
@@ -118,10 +139,10 @@ frame:SetScript("OnEvent", function(self, event, arg1)
 		end
 
 	elseif event == "PLAYER_REGEN_ENABLED" then
-		if updatePendingCombat then
-			updatePendingCombat = false
-			UpdateButtonsText("Character")
+		updatePendingCombat = false
+		UpdateButtonsText("Character")
+		if not updatePendingCombat then
+			self:UnregisterEvent("PLAYER_REGEN_ENABLED")
 		end
-		self:UnregisterEvent("PLAYER_REGEN_ENABLED")
 	end
 end)

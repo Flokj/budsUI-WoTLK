@@ -165,6 +165,37 @@ class TotemIconModeTests(unittest.TestCase):
         """)
         self.assertEqual(self.lua.execute("return Test.plate.totem.timer.shown"), False)
 
+    def test_timer_text_is_written_and_counts_down(self):
+        make_plate(self.lua, "Spell 2484")
+        self.lua.execute("""
+            Fire("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_SUMMON",
+                "0x01000000000001", "Caster", 0xA48, "0xF130000002DA0", "Spell 2484", 64, 2484)
+        """)
+        # Earthbind lasts 45s: the icon shows the remaining time, written by the 0.1s ticker.
+        self.assertTrue(self.lua.execute("return Test.plate.totem.timer:IsShown()"))
+        self.assertEqual(self.lua.execute("return Test.plate.totem.timer:GetText()"), "")
+        self.lua.execute("""
+            for _, f in ipairs(Test.frames) do
+                if f.scripts.OnUpdate and f.shown then f.scripts.OnUpdate(f, 0.1) end
+            end
+        """)
+        self.assertEqual(self.lua.execute("return Test.plate.totem.timer:GetText()"), "45")
+        self.lua.execute("""
+            Test.now = Test.now + 10
+            for _, f in ipairs(Test.frames) do
+                if f.scripts.OnUpdate and f.shown then f.scripts.OnUpdate(f, 0.1) end
+            end
+        """)
+        self.assertEqual(self.lua.execute("return Test.plate.totem.timer:GetText()"), "35")
+        self.lua.execute("""
+            Test.now = Test.now + 50
+            for _, f in ipairs(Test.frames) do
+                if f.scripts.OnUpdate and f.shown then f.scripts.OnUpdate(f, 0.1) end
+            end
+        """)
+        # Expired: the timer is released with the summon.
+        self.assertFalse(self.lua.execute("return Test.plate.totem.timer:IsShown()"))
+
     def test_visible_plate_reassigned_from_totem_restores_mob(self):
         for name, icon_shown in (("Spell 2484", True), ("Spell 3599", False)):
             with self.subTest(name=name):

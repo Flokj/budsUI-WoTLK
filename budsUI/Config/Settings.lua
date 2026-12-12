@@ -143,7 +143,8 @@ C["Chat"] = {
 -- Cooldown Options
 C["Cooldown"] = {
 	["Enable"] = true,
-	["FontSize"] = 17,
+	["FontSize"] = 16,
+	["AuraFontSize"] = 17,
 	["Threshold"] = 3,
 	["IgnoreWeakAuras"] = false,
 }

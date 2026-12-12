@@ -27,8 +27,11 @@ function SetBinding(key, action)
     return 1
 end
 function SaveBindings() Test.saves = Test.saves + 1 end
-function GetZonePVPInfo() return "combat" end
-function IsInInstance() return true, "pvp" end
+GetZonePVPInfo = function() return Test.pvpType end
+IsInInstance = function() return Test.inInstance, Test.instanceType end
+Test.pvpType = "combat"
+Test.inInstance = true
+Test.instanceType = "pvp"
 ERR_DUEL_REQUESTED = "ERR_DUEL_REQUESTED"
 C.Automation = { TabBinder = true }
 """
@@ -70,6 +73,33 @@ class TabBinderCombatTests(unittest.TestCase):
     def test_duel_event_out_of_combat_binds(self):
         self.lua.execute("Fire('DUEL_REQUESTED')")
         self.assertEqual(self.calls(), 2)
+
+    def test_arena_entry_via_player_entering_world(self):
+        # Arena maps are subzones: on entry only PLAYER_ENTERING_WORLD fires.
+        self.lua.execute("Test.instanceType = 'arena'; Test.pvpType = nil")
+        self.lua.execute("Fire('PLAYER_ENTERING_WORLD')")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls-1]"), "TAB=TARGETNEARESTENEMYPLAYER")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls]"), "SHIFT-TAB=TARGETPREVIOUSENEMYPLAYER")
+        self.assertEqual(int(self.lua.eval("Test.saves")), 1)
+
+    def test_arena_pvp_type_matches_without_instance_info(self):
+        # GetZonePVPInfo() answers "arena" where IsInInstance() is not ready yet.
+        self.lua.execute("Test.inInstance = false; Test.instanceType = nil; Test.pvpType = 'arena'")
+        self.lua.execute("Fire('ZONE_CHANGED_NEW_AREA')")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls-1]"), "TAB=TARGETNEARESTENEMYPLAYER")
+
+    def test_arena_entry_in_combat_is_deferred(self):
+        self.lua.execute("Test.combat = true; Test.instanceType = 'arena'; Test.pvpType = nil")
+        self.lua.execute("Fire('PLAYER_ENTERING_WORLD')")
+        self.assertEqual(self.calls(), 0)
+        self.lua.execute("Test.combat = false; Fire('PLAYER_REGEN_ENABLED')")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls-1]"), "TAB=TARGETNEARESTENEMYPLAYER")
+
+    def test_open_world_keeps_targeting_all_enemies(self):
+        self.lua.execute("Test.inInstance = false; Test.instanceType = nil; Test.pvpType = nil")
+        self.lua.execute("Fire('PLAYER_ENTERING_WORLD')")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls-1]"), "TAB=TARGETNEARESTENEMY")
+        self.assertEqual(self.lua.execute("return Test.calls[#Test.calls]"), "SHIFT-TAB=TARGETPREVIOUSENEMY")
 
 
 if __name__ == "__main__":

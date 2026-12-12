@@ -3,21 +3,26 @@ if IsAddOnLoaded("OmniCC") or IsAddOnLoaded("ncCooldown") or C.Cooldown.Enable ~
 
 -- Cooldown count(tullaCC by Tuller)
 local _G = _G
-local format = string.format
 local floor = math.floor
-local min = math.min
 local find = string.find
-local pairs = pairs
 local getmetatable = getmetatable
 local CreateFrame = CreateFrame
 local GetTime = GetTime
-local GetActionCooldown = GetActionCooldown
-local GetActionCharges = GetActionCharges
 
 local ICON_SIZE = 36
-local FONT_SIZE = C.Cooldown.FontSize
+local DEFAULT_FONT_SIZE = 17
 local MIN_SCALE = 0.5
 local MIN_DURATION = 1.5
+
+local tracked = setmetatable({}, { __mode = "k" })
+
+-- Buff/aura cooldowns (Buffs/BuffFrame marks them) get their own text size.
+local function BaseFontSize(cd)
+	if cd and cd.isAuraCooldown then
+		return C.Cooldown.AuraFontSize or C.Cooldown.FontSize or DEFAULT_FONT_SIZE
+	end
+	return C.Cooldown.FontSize or DEFAULT_FONT_SIZE
+end
 
 local function Timer_Stop(self)
 	self.enabled = nil
@@ -30,10 +35,25 @@ local function Timer_ForceUpdate(self)
 end
 
 local function Timer_OnSizeChanged(self, width, height)
-	local fontScale = floor(width +.5) / ICON_SIZE
-	local override = self:GetParent():GetParent().SizeOverride
+	local cd = self:GetParent():GetParent()
+	if not width or width <= 0 then
+		width = (cd and cd:GetWidth()) or 0
+		if width <= 0 and cd and cd:GetParent() then
+			width = cd:GetParent():GetWidth() or 0
+		end
+	end
+
+	if not width or width <= 0 then
+		self.fontScale = nil
+		self.text:SetFont(C.Media.Font, BaseFontSize(cd), C.Media.Font_Style)
+		return
+	end
+
+	local base = BaseFontSize(cd)
+	local fontScale = floor(width + 0.5) / ICON_SIZE
+	local override = cd and (cd.SizeOverride or (cd:GetParent() and cd:GetParent().SizeOverride))
 	if override then
-		fontScale = override / FONT_SIZE
+		fontScale = override / base
 	end
 
 	if fontScale == self.fontScale then
@@ -41,13 +61,15 @@ local function Timer_OnSizeChanged(self, width, height)
 	end
 
 	self.fontScale = fontScale
-	if fontScale < MIN_SCALE and not override then
-		self:Hide()
-	else
-		self.text:SetFont(C.Media.Font, fontScale * FONT_SIZE, C.Media.Font_Style)
-		if self.enabled then
-			Timer_ForceUpdate(self)
-		end
+
+	local scale = fontScale
+	if scale < MIN_SCALE and not override then
+		scale = MIN_SCALE
+	end
+
+	self.text:SetFont(C.Media.Font, scale * base, C.Media.Font_Style)
+	if self.enabled then
+		Timer_ForceUpdate(self)
 	end
 end
 
@@ -60,20 +82,16 @@ local function Timer_OnUpdate(self, elapsed)
 	local remain = self.duration - (GetTime() - self.start)
 
 	if remain > 0.05 then
-		if (self.fontScale * self:GetEffectiveScale() / UIParent:GetScale()) < MIN_SCALE then
-			self.text:SetText('')
-			self.nextUpdate = 500
-		else
-			local timervalue, formatid
-			timervalue, formatid, self.nextUpdate = K.GetTimeInfo(remain, C.Cooldown.Threshold)
-			self.text:SetFormattedText(("%s%s|r"):format(K.TimeColors[formatid], K.TimeFormats[formatid][2]), timervalue)
-		end
+		local timervalue, formatid
+		timervalue, formatid, self.nextUpdate = K.GetTimeInfo(remain, C.Cooldown.Threshold)
+		self.text:SetFormattedText(("%s%s|r"):format(K.TimeColors[formatid], K.TimeFormats[formatid][2]), timervalue)
 	else
 		Timer_Stop(self)
 	end
 end
 
 local function Timer_Create(self)
+	tracked[self] = true
 	local scaler = CreateFrame("Frame", nil, self)
 	scaler:SetAllPoints(self)
 
@@ -87,18 +105,32 @@ local function Timer_Create(self)
 	text:SetJustifyH("CENTER")
 	timer.text = text
 
-	Timer_OnSizeChanged(timer, scaler:GetSize())
-	scaler:SetScript("OnSizeChanged", function(self, ...) Timer_OnSizeChanged(timer, ...) end)
+	local width, height = self:GetSize()
+	if not width or width <= 0 then
+		width, height = scaler:GetSize()
+	end
+	Timer_OnSizeChanged(timer, width, height)
+
+	scaler:SetScript("OnSizeChanged", function(_, w, h)
+		Timer_OnSizeChanged(timer, w, h)
+	end)
+
+	timer:SetScript("OnShow", function(t)
+		local w, h = self:GetSize()
+		if w and w > 0 then
+			Timer_OnSizeChanged(t, w, h)
+		end
+		t.nextUpdate = 0
+	end)
 
 	self.timer = timer
 	return timer
 end
 
-local function Timer_Start(self, start, duration, charges, maxCharges)
-	local remainingCharges = charges or 0
-
+local function Timer_Start(self, start, duration)
 	if self:GetName() and find(self:GetName(), "ChargeCooldown") then return end
 	if self.noOCC or self.noCooldownCount then return end
+
 	-- Like KkthnxUI OverrideWA: leave WeakAuras cooldowns to WeakAuras itself
 	if C.Cooldown.IgnoreWeakAuras then
 		local name = self.GetName and self:GetName()
@@ -112,13 +144,14 @@ local function Timer_Start(self, start, duration, charges, maxCharges)
 			parent = parent:GetParent()
 		end
 	end
-	if start > 0 and duration > MIN_DURATION and remainingCharges == 0 then
+
+	if start and duration and start > 0 and duration > MIN_DURATION then
 		local timer = self.timer or Timer_Create(self)
 		timer.start = start
 		timer.duration = duration
 		timer.enabled = true
 		timer.nextUpdate = 0
-		if timer.fontScale >= MIN_SCALE then timer:Show() end
+		timer:Show()
 	else
 		local timer = self.timer
 		if timer then
@@ -127,3 +160,14 @@ local function Timer_Start(self, start, duration, charges, maxCharges)
 	end
 end
 hooksecurefunc(getmetatable(_G["ActionButton1Cooldown"]).__index, "SetCooldown", Timer_Start)
+
+-- Config page hook: re-apply the configured sizes to cooldowns already on screen.
+K.CooldownText_Refresh = function()
+	for cd in pairs(tracked) do
+		local timer = cd.timer
+		if timer then
+			timer.fontScale = nil
+			Timer_OnSizeChanged(timer, cd:GetWidth(), cd:GetHeight())
+		end
+	end
+end

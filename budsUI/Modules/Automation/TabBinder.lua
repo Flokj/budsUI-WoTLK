@@ -10,6 +10,7 @@ local GetBindingAction = GetBindingAction
 -- Auto change Tab key to only target enemy players(RE/TabBinder by Veev/AcidWeb)
 local TabBinder = CreateFrame("Frame")
 TabBinder:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+TabBinder:RegisterEvent("PLAYER_ENTERING_WORLD")
 TabBinder:RegisterEvent("PLAYER_REGEN_ENABLED")
 TabBinder:RegisterEvent("DUEL_REQUESTED")
 TabBinder:RegisterEvent("DUEL_FINISHED")
@@ -33,7 +34,7 @@ TabBinder:SetScript("OnEvent", function(self, event, ...)
 		RTB_ZoneChangedInCombat = false
 	end
 
-	if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_REGEN_ENABLED" or event == "DUEL_REQUESTED" or event == "DUEL_FINISHED" then
+	if event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD" or event == "PLAYER_REGEN_ENABLED" or event == "DUEL_REQUESTED" or event == "DUEL_FINISHED" then
 		if InCombatLockdown() then
 			RTB_ZoneChangedInCombat = true
 			return
@@ -62,7 +63,7 @@ TabBinder:SetScript("OnEvent", function(self, event, ...)
 			RTB_CurrentBind = GetBindingAction(RTB_TargetKey)
 		end
 
-		if RTB_ZoneType == "arena" or RTB_PVPType == "combat" or RTB_ZoneType == "pvp" or event == "DUEL_REQUESTED" then
+		if RTB_ZoneType == "arena" or RTB_ZoneType == "pvp" or RTB_PVPType == "combat" or RTB_PVPType == "arena" or event == "DUEL_REQUESTED" then
 			if RTB_CurrentBind ~= "TARGETNEARESTENEMYPLAYER" then
 				if RTB_TargetKey == nil then
 					RTB_Success = 1

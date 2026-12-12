@@ -200,6 +200,7 @@ function groupPrototype:CreateAura()
 
 	-- Cooldown Frame
 	local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
+	cooldown.isAuraCooldown = true
 	cooldown:SetAllPoints(icon)
 	cooldown:SetReverse(true)
 	cooldown:SetDrawEdge(true)

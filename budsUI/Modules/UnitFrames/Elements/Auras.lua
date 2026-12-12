@@ -10,6 +10,9 @@ local ceil = math.ceil
 local DebuffTypeColor = DebuffTypeColor
 local UnitIsUnit = UnitIsUnit
 
+-- Extra pixels between the buff block and the debuff block when both stack under the frame.
+local STACK_GAP = 3
+
 -- Style a fresh aura button (cropped icon, thin border, cooldown swipe, stack count).
 -- oUF calls element:PostCreateIcon(button), so the button is the second argument.
 local function StyleButton(_, button)
@@ -56,6 +59,15 @@ local function PostUpdateIcon(element, unit, button, index, position, duration, 
 	end
 end
 
+-- Physical / school-less debuffs take Blizzard's "none" colour (red), like BuffFrame does.
+local function PostUpdateDebuff(element, unit, button, index, position, duration, expiration, debuffType, isStealable)
+	if not button or not button.SetBackdropBorderColor then
+		return
+	end
+	local c = DebuffTypeColor[debuffType or "none"] or DebuffTypeColor.none or { r = 0.8, g = 0, b = 0 }
+	button:SetBackdropBorderColor(c.r, c.g, c.b)
+end
+
 local function IsMine(caster)
 	return caster and (UnitIsUnit(caster, "player") or UnitIsUnit(caster, "vehicle") or UnitIsUnit(caster, "pet"))
 end
@@ -81,7 +93,7 @@ function Build.Auras(self, cfg)
 		debuffs.onlyShowPlayer = db.OnlyPlayerDebuffs or false
 		debuffs.sortOwnFirst = db.SortOwnFirst ~= false
 		debuffs.PostCreateIcon = StyleButton
-		debuffs.PostUpdateIcon = PostUpdateIcon
+		debuffs.PostUpdateIcon = PostUpdateDebuff
 
 		if debuffsBelow then
 			debuffs:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -Module.GAP)
@@ -123,7 +135,7 @@ function Build.Auras(self, cfg)
 				local rows = ceil(visible / perRow)
 				debuffs:ClearAllPoints()
 				if rows > 0 then
-					local offset = -Module.GAP - rows * (size + spacing)
+					local offset = -Module.GAP - rows * (size + spacing) - STACK_GAP
 					debuffs:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, offset)
 				else
 					debuffs:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -Module.GAP)
@@ -137,7 +149,7 @@ function Build.Auras(self, cfg)
 				local rows = ceil(visible / perRow)
 				buffs:ClearAllPoints()
 				if rows > 0 then
-					local offset = -Module.GAP - rows * (size + spacing)
+					local offset = -Module.GAP - rows * (size + spacing) - STACK_GAP
 					buffs:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, offset)
 				else
 					buffs:SetPoint("TOPRIGHT", self, "BOTTOMRIGHT", 0, -Module.GAP)
@@ -178,7 +190,7 @@ function Build.GroupDebuffs(self, count, size, side, showAll)
 	end
 
 	debuffs.PostCreateIcon = StyleButton
-	debuffs.PostUpdateIcon = PostUpdateIcon
+	debuffs.PostUpdateIcon = PostUpdateDebuff
 	self.Debuffs = debuffs
 	return debuffs
 end
@@ -198,7 +210,7 @@ function Build.BottomDebuffs(self, count, size)
 	debuffs.spacing = spacing
 	debuffs.num = count
 	debuffs.PostCreateIcon = StyleButton
-	debuffs.PostUpdateIcon = PostUpdateIcon
+	debuffs.PostUpdateIcon = PostUpdateDebuff
 	self.Debuffs = debuffs
 	return debuffs
 end

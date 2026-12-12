@@ -129,7 +129,8 @@ L_GUI_CHAT_SOCIAL_BUTTON = "Кнопка списка друзей"
 -- Cooldowns
 L_GUI_COOLDOWN = "Кулдауны"
 L_GUI_COOLDOWN_ENABLE = "Включить модуль кулдаунов"
-L_GUI_COOLDOWN_FONT_SIZE = "Размер шрифта таймеров"
+L_GUI_COOLDOWN_FONT_SIZE = "Размер шрифта на панелях"
+L_GUI_COOLDOWN_FONT_SIZE_AURA = "Размер шрифта на баффах"
 L_GUI_COOLDOWN_THRESHOLD = "Порог изменения цвета таймера"
 L_GUI_COOLDOWN_IGNORE_WEAKAURAS = "Не обрабатывать кулдауны WeakAuras"
 -- Errors
