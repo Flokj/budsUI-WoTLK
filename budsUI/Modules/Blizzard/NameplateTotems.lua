@@ -1,4 +1,4 @@
-local K, C, L, _ = select(2, ...):unpack()
+﻿local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
 if C.Nameplate.Enable ~= true then return end
@@ -9,9 +9,10 @@ if C.Nameplate.Enable ~= true then return end
 local GetTime = GetTime
 local band = bit.band
 local sub = string.sub
-local max, tonumber, ceil = math.max, tonumber, math.ceil
+local max, tonumber, ceil, floor = math.max, tonumber, math.ceil, math.floor
 local wipe = wipe
 local CreateFrame = CreateFrame
+local WorldFrame = WorldFrame
 
 local Data = K.NameplateTotemData
 if not Data then return end
@@ -35,6 +36,7 @@ local HOVER_ALPHA = 0.15
 local DURATION_BAR_HEIGHT = 2
 local TIMER_INTERVAL = 0.1
 local TARGET_SCALE = 1.2
+local TARGET_EDGE_OUTSET = 1
 -- FrostAtom primitives 1:1: ns.Media (WHITE8x8, UI-Tooltip-Border, ARIALN),
 -- ns.CreateBackdrop(9.2, 2), NamePlates.BORDER_INSET — no budsUI theming.
 local BORDER_INSET = 3
@@ -249,10 +251,46 @@ local function prune(now)
 end
 
 -- FrostAtom setSize: holder = iconSize + BORDER_INSET*2, icon inset 3.
-local function sizedTotem(totem, iconSize)
+local function sizedTotem(totem, iconSize, baseSize)
 	totem.iconSize = iconSize
+	totem.baseSize = baseSize or iconSize
 	local size = iconSize + BORDER_INSET * 2
 	totem:SetSize(size, size)
+end
+
+-- FrostAtom snapTotem: anchor TOPLEFT so the icon can grow from the center of its
+-- base size, and snap the offsets to whole screen pixels.
+local function snapTotem(plate, totem)
+	local scale = totem:GetScale()
+	if not scale or scale <= 0 then
+		scale = 1
+	end
+	local function snap(value)
+		return floor(value * scale + 0.5) / scale
+	end
+	local base = totem.baseSize or totem.iconSize
+	local x = snap((plate:GetWidth() - totem:GetWidth()) / 2)
+	local y = snap(HIT_PADDING + (totem:GetHeight() - base) / 2)
+	local parent = totem:GetParent()
+	if totem.snapX == x and totem.snapY == y and totem.anchorParent == parent then
+		return
+	end
+	totem.snapX, totem.snapY, totem.anchorParent = x, y, parent
+	totem:ClearAllPoints()
+	totem:SetPoint("TOPLEFT", plate, "TOPLEFT", x, y)
+end
+
+-- FrostAtom setDetached: totems float on WorldFrame, pet icons stay on the plate.
+local function setDetached(plate, detached)
+	local totem = plate.totem
+	if not totem or (totem.detached or false) == detached then
+		return
+	end
+	totem.detached = detached or nil
+	totem:SetParent(detached and (WorldFrame or plate) or plate)
+	totem:SetScale(detached and plate:GetEffectiveScale() or 1)
+	totem:SetFrameLevel(plate:GetFrameLevel())
+	snapTotem(plate, totem)
 end
 
 -- Snapshot the stock click zone the first time we take the plate over.
@@ -336,6 +374,15 @@ local function hidePlateUI(plate)
 	if plate.healerIcon then plate.healerIcon:Hide() end
 end
 
+-- Re-hide the stock plate UI after the client re-shows parts of it on a cast.
+local function keepHidden(plate)
+	local hp = plate.hp
+	if hp:GetAlpha() ~= 0 then hp:SetAlpha(0) end
+	if hp.oldname and hp.oldname:IsShown() then hp.oldname:Hide() end
+	if hp.name and hp.name:IsShown() then hp.name:Hide() end
+	if hp.backdrop and hp.backdrop:IsShown() then hp.backdrop:Hide() end
+end
+
 -- Bring the skinned plate UI back (icon mode off / unfiltered / recycle).
 local function showPlateUI(plate)
 	restoreCastBar(plate)
@@ -360,6 +407,34 @@ local function showPlateUI(plate)
 	-- next hover/cast/raid target (RestoreBlacklistShow rule).
 end
 
+-- Pet/guardian plates: unit texture in the same icon slot, castbar docked below
+local function enterUnitIconMode(plate, texture, coords)
+	if mode[plate] and plate.unitIcon == texture and plate.unitIconCoords == coords then
+		return
+	end
+	if mode[plate] then
+		release(plate)
+	else
+		mode[plate] = true
+		rememberHit(plate)
+		plate.totemConcealed = nil
+		hidePlateUI(plate)
+		-- pet icons show no castbar at all (the stock one is engine-laid out)
+		suppressCastBar(plate, true)
+		plate.totem:Show()
+	end
+	plate.totemSpell = nil
+	plate.unitIcon, plate.unitIconCoords = texture, coords
+	setDetached(plate, false)
+	local icon = plate.totem.icon
+	icon:SetTexture(texture)
+	if coords then
+		icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+	else
+		icon:SetTexCoord(ICON_CROP, 1 - ICON_CROP, ICON_CROP, 1 - ICON_CROP)
+	end
+end
+
 -- Switch the plate into icon mode: hide the skinned UI, keep the plate
 -- clickable through an icon-sized hit rect (K.NameplateHitRect_Update).
 local function enterIconMode(plate, spellId)
@@ -376,6 +451,7 @@ local function enterIconMode(plate, spellId)
 	plate.totemSpell = spellId
 	plate.totemTargetAt = nil
 	plate.totem.icon:SetTexture(spells[spellId].icon or "")
+	setDetached(plate, true)
 	bind(plate)
 end
 
@@ -387,6 +463,8 @@ local function leaveIconMode(plate)
 	mode[plate] = nil
 	release(plate)
 	plate.totemSpell = nil
+	plate.unitIcon, plate.unitIconCoords = nil, nil
+	setDetached(plate, false)
 	plate.totem:Hide()
 	showPlateUI(plate)
 	restoreHit(plate)
@@ -413,6 +491,28 @@ local function concealTotem(plate)
 	end
 end
 
+-- FrostAtom re-identifies a pet plate only on plate show or when the unit scan
+-- changes, so a name the client blanks on a cast cannot flip it back.
+local function petIcon(plate)
+	local cache = plate.petCache
+	local name = plateName(plate)
+	local version = K.NameplateUnitIcons_Version and K.NameplateUnitIcons_Version() or 0
+	local renamed = name and name ~= "" and cache and name ~= cache.name
+	local stale = cache and cache.version ~= version
+	if not cache or stale or renamed then
+		local texture, coords, size = K.NameplateUnitIcons_Identify(plate)
+		cache = {
+			name = (name and name ~= "" and name) or cache and cache.name,
+			version = version,
+			texture = texture,
+			coords = coords,
+			size = size,
+		}
+		plate.petCache = cache
+	end
+	return cache.texture, cache.coords, cache.size, stale
+end
+
 -- Per-pass state update: identify, filter, hit rect, reaction, hover, scale.
 function K.NameplateTotems_Update(plate)
 	if not plate or not plate.totem or plate.hide or not plate:IsShown() then
@@ -421,6 +521,14 @@ function K.NameplateTotems_Update(plate)
 	local totem = plate.totem
 	-- A visible Blizzard plate can change unit without firing OnHide.
 	local spellId = C.Nameplate.TotemIcons == true and identify(plate)
+	local unitTexture, unitCoords, unitSize
+	if not spellId and K.NameplateUnitIcons_Identify then
+		local stale
+		unitTexture, unitCoords, unitSize, stale = petIcon(plate)
+		if stale and K.NameplateUpdateObjects then
+			K.NameplateUpdateObjects(plate)
+		end
+	end
 
 	-- Filter: "important" hides every other totem entirely (FrostAtomUI).
 	if spellId and C.Nameplate.TotemFilter == "important" and not Data.IsImportant(spellId) then
@@ -428,7 +536,10 @@ function K.NameplateTotems_Update(plate)
 		return
 	end
 
-	if not spellId then
+	-- The client blanks the plate name for a moment while it casts; the cached
+	-- pet icon above is what keeps the plate in icon mode.
+
+	if not spellId and not unitTexture then
 		if mode[plate] then
 			leaveIconMode(plate)
 		elseif plate.totemConcealed then
@@ -438,9 +549,14 @@ function K.NameplateTotems_Update(plate)
 		return
 	end
 
-	enterIconMode(plate, spellId)
-
-	suppressCastBar(plate, false)
+	if spellId then
+		enterIconMode(plate, spellId)
+		suppressCastBar(plate, false)
+	else
+		enterUnitIconMode(plate, unitTexture, unitCoords)
+		keepHidden(plate)
+		suppressCastBar(plate, false)
+	end
 
 	-- Target bump: 1.2x while this totem is the target; 0.4s debounce
 	-- so a fast target-away does not blink the size at the 0.2s cadence.
@@ -454,10 +570,13 @@ function K.NameplateTotems_Update(plate)
 	else
 		plate.totemTargetAt = nil
 	end
-	local size = (C.Nameplate.TotemIconSize or 24) * (isTarget and TARGET_SCALE or 1)
+	-- FrostAtom enlarges only totems on target; pet icons get a border instead
+	local baseSize = unitSize or C.Nameplate.TotemIconSize or 24
+	local size = baseSize * ((spellId and isTarget) and TARGET_SCALE or 1)
 	if size ~= totem.iconSize then
-		sizedTotem(totem, size)
+		sizedTotem(totem, size, baseSize)
 	end
+	snapTotem(plate, totem)
 
 	-- Clickable zone follows the icon (FrostAtom UpdateHitRect: holder
 	-- width plus 2*HitPadding of slack around the icon).
@@ -468,10 +587,26 @@ function K.NameplateTotems_Update(plate)
 		K.NameplateHitRect_Update(plate, hit, hit, false)
 	end
 
-	-- Border by reaction (plate.plateReaction is maintained by Colorize).
+	-- FrostAtom: a targeted pet icon gets a white frame and background instead of
+	-- the reaction border; totems keep the reaction border and the size bump.
 	local reaction = plate.plateReaction or "hostile"
 	local color = REACTION_COLORS[reaction] or REACTION_COLORS.hostile
-	if color ~= totem.borderColor then
+	local targeted = isTarget and spellId == nil and C.Nameplate.PetIconTargetBorder ~= false
+	if targeted ~= totem.targeted then
+		totem.targeted = targeted
+		totem.borderColor = nil
+		if targeted then
+			totem.targetEdge:Show()
+			totem:SetBackdropColor(1, 1, 1, 1)
+			totem:SetBackdropBorderColor(color[1], color[2], color[3], 0)
+			totem.edge:SetBackdropBorderColor(color[1], color[2], color[3], 0)
+		else
+			totem.targetEdge:Hide()
+			totem:SetBackdropColor(THEME_BACKDROP_COLOR[1], THEME_BACKDROP_COLOR[2], THEME_BACKDROP_COLOR[3], THEME_BACKDROP_COLOR[4])
+		end
+	end
+
+	if not totem.targeted and color ~= totem.borderColor then
 		totem.borderColor = color
 		totem:SetBackdropBorderColor(color[1], color[2], color[3], 1)
 		totem.edge:SetBackdropBorderColor(color[1], color[2], color[3], 1)
@@ -530,6 +665,21 @@ function K.NameplateTotems_Setup(frame)
 	})
 	totem.edge = edge
 
+	-- FrostAtom CreateTargetEdge: 1 px white stroke shown when the icon is targeted
+	local targetEdge = CreateFrame("Frame", nil, totem)
+	targetEdge:SetPoint("TOPLEFT", -TARGET_EDGE_OUTSET, TARGET_EDGE_OUTSET)
+	targetEdge:SetPoint("BOTTOMRIGHT", TARGET_EDGE_OUTSET, -TARGET_EDGE_OUTSET)
+	targetEdge:SetFrameLevel(totem:GetFrameLevel() + 1)
+	targetEdge:SetBackdrop({
+		edgeFile = BORDER,
+		edgeSize = TOTEM_EDGE_SIZE,
+		bgFile = BLANK,
+	})
+	targetEdge:SetBackdropBorderColor(1, 1, 1, 1)
+	targetEdge:SetBackdropColor(1, 1, 1, 0)
+	targetEdge:Hide()
+	totem.targetEdge = targetEdge
+
 	local icon = totem:CreateTexture(nil, "ARTWORK")
 	icon:SetPoint("TOPLEFT", totem, "TOPLEFT", BORDER_INSET, -BORDER_INSET)
 	icon:SetPoint("BOTTOMRIGHT", totem, "BOTTOMRIGHT", -BORDER_INSET, BORDER_INSET)
@@ -585,7 +735,7 @@ function K.NameplateTotems_Setup(frame)
 	pulse.bar = pulseBar
 	totem.pulse = pulse
 
-	sizedTotem(totem, C.Nameplate.TotemIconSize or 24)
+	sizedTotem(totem, C.Nameplate.TotemIconSize or 24, C.Nameplate.TotemIconSize or 24)
 	totem.pulseHeight = C.Nameplate.TotemPulseHeight or 4
 	totem.pulseColor = pulseColor
 	mode[frame] = nil
@@ -594,7 +744,7 @@ function K.NameplateTotems_Setup(frame)
 	if frame.cb and not frame.totemCastHooked then
 		frame.totemCastHooked = true
 		frame.cb:HookScript("OnShow", function(bar)
-			if mode[frame] or frame.totemConcealed or frame.totemSuppressed then
+			if frame.unitIcon or mode[frame] or frame.totemConcealed or frame.totemSuppressed then
 				suppressCastBar(frame, false)
 			end
 		end)
@@ -624,6 +774,8 @@ function K.NameplateTotems_OnPlateHide(plate)
 	end
 	mode[plate] = nil
 	plate.totemSpell = nil
+	plate.unitIcon, plate.unitIconCoords = nil, nil
+	plate.petCache = nil
 	plate.totemSummon = nil
 	timed[plate] = nil
 	plate.totemHit = nil

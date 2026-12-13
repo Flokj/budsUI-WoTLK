@@ -14,6 +14,10 @@ local bordera = 1
 K.Mult = 768 / match(K.Resolution, "%d+x(%d+)") / C.General.UIScale
 K.NoScaleMult = K.Mult * C.General.UIScale
 
+local realmlist = (GetCVar("realmlist") or ""):lower()
+K.IsWowCircle = realmlist:find("wowcircle", 1, true) ~= nil or realmlist:find("circle-servers", 1, true) ~= nil
+K.IsWarmane = realmlist:find("warmane", 1, true) ~= nil
+
 local function SetOutside(obj, anchor, xOffset, yOffset)
 	xOffset = xOffset or 2
 	yOffset = yOffset or 2

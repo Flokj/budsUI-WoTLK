@@ -53,6 +53,7 @@ local CATEGORY_ICONS = {
 	Unitframe = "Achievement_Character_Human_Male",
 	InternalCooldowns = "INV_Misc_PocketWatch_01",
 	Movers = "Ability_Hunter_Pathfinding",
+	SpellAlerts = "INV_Misc_Horn_02",
 }
 
 -- Page loading: Pages/*.lua register via ns.RegisterPage(); .toc loads them before this file.
@@ -81,6 +82,7 @@ ns.PageFiles = ns.PageFiles or {
 	"Tooltip",
 	"Unitframe",
 	"InternalCooldowns",
+	"SpellAlerts",
 	"Movers",
 }
 

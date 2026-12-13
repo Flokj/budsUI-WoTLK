@@ -542,6 +542,7 @@ local function OnHide(frame)
 	end
 	frame.unit = nil
 	frame.guid = nil
+	frame.plateReaction = nil
 	frame.boundName = nil
 	frame.confirmedAt = 0
 	frame.isClass = nil
@@ -663,6 +664,13 @@ local function UpdateObjects(frame)
 	if frame.cb then LayoutCastIcon(frame.cb) end
 
 	HideObjects(frame)
+end
+
+-- FrostAtom calls plate:OnShow() when the unit scan changes; this is our relayout.
+function K.NameplateUpdateObjects(plate)
+	if plate and plate.hp then
+		UpdateObjects(plate.hp)
+	end
 end
 
 -- This is where we create most "Static" objects for the nameplate
@@ -943,10 +951,14 @@ local function ShowHealth(frame, ...)
 	local targetName = GetCachedTargetName()
 	if targetName and frame.hp.name:GetText() == targetName and frame:GetParent():GetAlpha() == 1 then
 		frame.hp:SetSize((C.Nameplate.Width + C.Nameplate.AdditionalWidth) * K.NoScaleMult, (C.Nameplate.Height + C.Nameplate.AdditionalHeight) * K.NoScaleMult)
-		frame.cb:SetPoint("BOTTOMLEFT", frame.hp, "BOTTOMLEFT", 0, -8-((C.Nameplate.Height + C.Nameplate.AdditionalHeight) * K.NoScaleMult))
+		if not frame.unitIcon then
+			frame.cb:SetPoint("BOTTOMLEFT", frame.hp, "BOTTOMLEFT", 0, -8-((C.Nameplate.Height + C.Nameplate.AdditionalHeight) * K.NoScaleMult))
+		end
 	else
 		frame.hp:SetSize(C.Nameplate.Width * K.NoScaleMult, C.Nameplate.Height * K.NoScaleMult)
-		frame.cb:SetPoint("BOTTOMLEFT", frame.hp, "BOTTOMLEFT", 0, -8-(C.Nameplate.Height * K.NoScaleMult))
+		if not frame.unitIcon then
+			frame.cb:SetPoint("BOTTOMLEFT", frame.hp, "BOTTOMLEFT", 0, -8-(C.Nameplate.Height * K.NoScaleMult))
+		end
 	end
 end
 

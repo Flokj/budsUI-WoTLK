@@ -132,6 +132,29 @@ local generalSchema = {
 		type = "color",
 		enabledBy = { "Nameplate.Enable", "Nameplate.TotemIcons" },
 	}),
+	{ header = L_GUI_NAMEPLATE_PETS or "Pet icons" },
+	T("PetIcons", L_GUI_NAMEPLATE_PET_ICONS or "Pet icons instead of nameplates", {
+		type = "toggle",
+		desc = "Replace pet nameplates with their icon and a compact castbar (everywhere, not only arena).",
+		enabledBy = "Nameplate.Enable",
+	}),
+	T("PetIconsEnemy", L_GUI_NAMEPLATE_PET_ICONS_ENEMY or "Enemy pets", {
+		type = "toggle",
+		enabledBy = { "Nameplate.Enable", "Nameplate.PetIcons" },
+	}),
+	T("PetIconsFriendly", L_GUI_NAMEPLATE_PET_ICONS_FRIENDLY or "Friendly pets", {
+		type = "toggle",
+		enabledBy = { "Nameplate.Enable", "Nameplate.PetIcons" },
+	}),
+	T("PetIconSize", L_GUI_NAMEPLATE_PET_ICON_SIZE or "Pet icon size", {
+		type = "number", min = 12, max = 64, step = 1,
+		enabledBy = { "Nameplate.Enable", "Nameplate.PetIcons" },
+	}),
+	T("PetIconTargetBorder", L_GUI_NAMEPLATE_PET_ICON_TARGET or "Target border", {
+		type = "toggle",
+		enabledBy = { "Nameplate.Enable", "Nameplate.PetIcons" },
+		desc = "Draw a white frame and background around a pet icon that is your target.",
+	}),
 }
 
 local function getBlacklist()

@@ -33,6 +33,7 @@ Pages\Skins.lua
 Pages\Tooltip.lua
 Pages\Unitframe.lua
 Pages\InternalCooldowns.lua
+Pages\SpellAlerts.lua
 Pages\Movers.lua
 
 Core.lua

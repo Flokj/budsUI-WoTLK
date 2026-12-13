@@ -94,6 +94,9 @@ class TotemIconModeTests(unittest.TestCase):
         self.assertEqual(self.lua.execute("return Test.plate.totem.shown"), True)
         self.assertEqual(self.lua.execute("return Test.plate.hp.alpha"), 0)
         self.assertEqual(self.lua.execute("return Test.plate.totem.icon.texture"), "Icon 2484")
+        # FrostAtom setDetached: totem floats on WorldFrame, not on the plate.
+        self.assertEqual(self.lua.execute("return Test.plate.totem.detached"), True)
+        self.assertEqual(self.lua.execute("return Test.plate.totem.parent == WorldFrame"), True)
         # Stock hover highlight is neutralized: empty texture, hidden.
         self.assertEqual(self.lua.execute("return Test.plate.overlay.texture"), "")
         self.assertEqual(self.lua.execute("return Test.plate.overlay.shown"), False)
@@ -101,6 +104,11 @@ class TotemIconModeTests(unittest.TestCase):
         self.assertEqual(self.lua.execute("return Test.hitRectCalls[#Test.hitRectCalls].w"), 38)
         self.assertEqual(self.lua.execute("return Test.hitRectCalls[#Test.hitRectCalls].h"), 38)
         self.assertEqual(self.lua.execute("return Test.hitRectCalls[#Test.hitRectCalls].hidden"), False)
+        # Leaving the mode re-parents the icon back onto the plate.
+        self.lua.execute("Test.plate.hp.oldname:SetText('Not a totem')")
+        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
+        self.assertEqual(self.lua.execute("return Test.plate.totem.detached"), None)
+        self.assertEqual(self.lua.execute("return Test.plate.totem.parent == Test.plate"), True)
 
     def test_important_filter_conceals_unimportant_totem_entirely(self):
         make_plate(self.lua, "Spell 3599")  # Searing Totem, not important

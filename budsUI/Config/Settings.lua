@@ -202,6 +202,22 @@ C["Minimap"] = {
 		["RightClick"] = {0, 0, -160, 0},
 	}
 }
+-- Voice alerts (FrostAtomUI SpellAlerts port)
+C["SpellAlerts"] = {
+	["Enable"] = true,
+	["Channel"] = "Master",
+	["Arena"] = true,
+	["Battleground"] = true,
+	["World"] = false,
+	["TargetOnly"] = true,
+	["DefensiveEnd"] = true,
+	["ControlOnYou"] = true,
+	["UrgentWhenTargeted"] = true,
+	["ControlEnd"] = true,
+	["Interrupted"] = true,
+	["Spells"] = {},
+}
+
 -- Miscellaneous Options
 C["Misc"] = {
 	["AFKCamera"] = false,
@@ -215,6 +231,10 @@ C["Misc"] = {
 	["InviteKeyword"] = "inv",
 	["ItemLevel"] = true,
 	["PvPTimer"] = true,
+	["SoloQueue"] = true,
+	["SoloQueueSize"] = 26,
+	["SoloQueueQueuedSize"] = 34,
+	["SoloQueueMouseover"] = true,
 	["SpeedyLoad"] = false,
 	["CombatAlert"] = true,
 	["CombatAlertEnterText"] = "+ combat",
@@ -274,6 +294,12 @@ C["Nameplate"] = {
 	["CastBarName"] = true,
 	["Auras"] = true,
 	["Width"] = 180,
+	-- Pet plate icons (FrostAtomUI ArenaIcons, now everywhere, not just arena)
+	["PetIcons"] = true,
+	["PetIconsEnemy"] = false,
+	["PetIconsFriendly"] = true,
+	["PetIconSize"] = 22,
+	["PetIconTargetBorder"] = true,
 	-- Totem nameplate icons (FrostAtomUI Totems port)
 	["TotemIcons"] = true,
 	["TotemFilter"] = "important",

@@ -163,17 +163,20 @@ for _, name in ipairs({
 	"SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag",
 	"SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetTextInsets",
 	"SetHitRectInsets", "SetBlendMode", "SetAttribute", "StartMoving", "StopMovingOrSizing",
-	"SetShadowOffset", "SetScale",
+	"SetShadowOffset", "SetScale", "SetTextHeight", "SetNonSpaceWrap",
+	"SetGradientAlpha", "RegisterForClicks",
 }) do
 	Frame[name] = function() end
 end
+function Frame:SetDesaturated(value) self.desaturated = value end
 Frame.GetEffectiveScale = function() return 1 end
 Frame.GetScale = function() return 1 end
-Frame.GetAlpha = function() return 1 end
+Frame.GetAlpha = function(self) return self.alpha or 1 end
 Frame.GetValue = function(self) return self.value or 0 end
 Frame.GetStatusBarColor = function() return 0.5, 0.5, 0.5 end
 
 UIParent = CreateFrame("Frame", "UIParent")
+WorldFrame = CreateFrame("Frame", "WorldFrame")
 ChatFrame1 = CreateFrame("Frame", "ChatFrame1", UIParent)
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip", UIParent)
 ItemRefTooltip = CreateFrame("GameTooltip", "ItemRefTooltip", UIParent)
@@ -202,6 +205,7 @@ GetLocale = function() return Test.locale end
 IsLoggedIn = function() return Test.loggedIn ~= false end
 GetTime = function() return Test.now end
 UnitGUID = function(unit) return unit == "player" and Test.playerGUID or nil end
+UnitName = function(unit) return unit == "player" and (Test.playerName or "Player") or Test.npcName end
 UnitHealth = function() return Test.health end
 UnitHealthMax = function() return Test.healthMax end
 IsInInstance = function() return Test.instanceType ~= "none", Test.instanceType end
@@ -210,6 +214,18 @@ GetSpellInfo = function(id)
 	return "Spell " .. id, "", "Icon " .. id
 end
 GetPlayerInfoByGUID = function() return "Mage", "MAGE" end
+UnitIsUnit = function(a, b) return a == b end
+UnitIsPlayer = function(unit)
+	local data = Test.units and Test.units[unit]
+	return data and data.player == true or false
+end
+UnitIsEnemy = function(a, b)
+	local data = Test.units and Test.units[a]
+	if data then return data.enemy == true end
+	return true
+end
+COMBATLOG_OBJECT_CONTROL_PLAYER = 0x100
+COMBATLOG_OBJECT_REACTION_HOSTILE = 0x40
 FauxScrollFrame_GetOffset = function(frame) return frame.offset or 0 end
 FauxScrollFrame_SetOffset = function(frame, value) frame.offset = value end
 FauxScrollFrame_Update = function(frame, count, visible, height)

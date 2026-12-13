@@ -246,6 +246,26 @@ L_INSTALL_STEP7_DESC = "Final settings:\n\n• Disable minimap rotation\n• Hid
 L_INSTALL_STEP8_TITLE = "Installation Complete!"
 L_INSTALL_STEP8_DESC = "All settings have been successfully configured.\n\nbudsUI is now ready for use!\n\nClick 'Finish' to reload the interface.\n\nEnjoy budsUI!\n\nVisit: |cff388bdbhttps://github.com/Flokj/budsUI-WoTLK|r"
 
+-- PvP
+L_PVP_SOLOQ_JOIN = "Join solo queue"
+L_PVP_SOLOQ_TIME = "Time in queue: %s"
+L_PVP_SOLOQ_AVERAGE = "Average wait: %s"
+L_PVP_SOLOQ_LESS_MIN = "Less than a minute"
+L_PVP_SOLOQ_LOCKED = "Available once the battle begins."
+
+-- Gossip cards (PvP NPCs)
+L_GOSSIP_FIND_BY_NAME = "Find by player name"
+L_GOSSIP_OPEN_BY_ID = "Open by match ID"
+L_GOSSIP_LIVE_GAMES = "Live games"
+L_GOSSIP_REPLAYS = "Replays"
+L_GOSSIP_LIVE_TITLE = "Live: %s"
+L_GOSSIP_REPLAYS_TITLE = "Replays: %s"
+L_GOSSIP_TOP_REPLAYS = "Top replays: %s"
+L_GOSSIP_NO_LIVE = "No live games right now"
+L_GOSSIP_NO_GAMES = "No games found"
+L_GOSSIP_PAGE = "page %d"
+L_GOSSIP_HOURS = "%d h"
+
 -- Slash Commands Localization
 L_SLASHCMD_HELP = {
     "|cffffffffAvailable slash commands:|r",

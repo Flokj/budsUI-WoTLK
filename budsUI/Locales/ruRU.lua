@@ -288,6 +288,26 @@ L_RECAP_ENVIRONMENT = {
     FATIGUE = L_RECAP_FATIGUE, FIRE = L_RECAP_FIRE,
     LAVA = L_RECAP_LAVA, SLIME = L_RECAP_SLIME,
 }
+-- PvP
+L_PVP_SOLOQ_JOIN = "Встать в соло-очередь"
+L_PVP_SOLOQ_TIME = "В очереди: %s"
+L_PVP_SOLOQ_AVERAGE = "Среднее ожидание: %s"
+L_PVP_SOLOQ_LESS_MIN = "Меньше минуты"
+L_PVP_SOLOQ_LOCKED = "Доступно после начала боя."
+
+-- Gossip cards (PvP NPCs)
+L_GOSSIP_FIND_BY_NAME = "Поиск по нику"
+L_GOSSIP_OPEN_BY_ID = "Открыть по ID матча"
+L_GOSSIP_LIVE_GAMES = "Живые матчи"
+L_GOSSIP_REPLAYS = "Реплеи"
+L_GOSSIP_LIVE_TITLE = "Живые: %s"
+L_GOSSIP_REPLAYS_TITLE = "Реплеи: %s"
+L_GOSSIP_TOP_REPLAYS = "Топ реплеев: %s"
+L_GOSSIP_NO_LIVE = "Сейчас нет живых матчей"
+L_GOSSIP_NO_GAMES = "Матчи не найдены"
+L_GOSSIP_PAGE = "стр. %d"
+L_GOSSIP_HOURS = "%d ч"
+
 -- Slash command help; commands themselves are not translated.
 L_SLASHCMD_HELP = {
     "|cffffffffДоступные команды:|r",

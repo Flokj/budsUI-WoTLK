@@ -170,5 +170,19 @@ ns.RegisterPage({
 				if K and K.OpenDeathRecap then K.OpenDeathRecap() end
 			end,
 		}),
+		{ header = L_GUI_MISC_PVP or "PvP" },
+		T("SoloQueue", L_GUI_MISC_SOLOQUEUE or "Solo queue button", {
+			type = "toggle",
+			desc = "Queue for the solo arena with a click next to the minimap; the same button leaves the arena.",
+		}),
+		T("SoloQueueSize", L_GUI_MISC_SOLOQUEUE_SIZE or "Button size", {
+			type = "number", min = 16, max = 48, step = 1, enabledBy = "Misc.SoloQueue",
+		}),
+		T("SoloQueueQueuedSize", L_GUI_MISC_SOLOQUEUE_QUEUED or "Size while queued", {
+			type = "number", min = 16, max = 48, step = 1, enabledBy = "Misc.SoloQueue",
+		}),
+		T("SoloQueueMouseover", L_GUI_MISC_SOLOQUEUE_MOUSE or "Show on mouseover only", {
+			type = "toggle", enabledBy = "Misc.SoloQueue",
+		}),
 	},
 })

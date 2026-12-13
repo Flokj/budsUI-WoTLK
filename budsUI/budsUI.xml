@@ -28,6 +28,7 @@
 
 	<Script file="Core\API.lua"/>
 	<Script file="Core\Functions.lua"/>
+	<Script file="Core\ClassIcons.lua"/>
 	<Script file="Core\Scheduler.lua"/>
 	<Script file="Core\Animation.lua"/>
 	<Script file="Core\Install.lua"/>
@@ -61,6 +62,7 @@
 	<Script file="Modules\Misc\PvPTimer.lua"/>
 	<Script file="Modules\Misc\CombatAlert.lua"/>
 	<Script file="Modules\Misc\SlotItemLevel.lua"/>
+	<Script file="Modules\Misc\SoloQueue.lua"/>
 	<Script file="Modules\Misc\SpeedyLoad.lua"/>
 	<Script file="Modules\Misc\WarmaneAHFix.lua"/>
 	<Script file="Modules\Misc\CombatLogFix.lua"/>
@@ -118,6 +120,7 @@
 	<Script file="Modules\Blizzard\NamePlateAuras.lua"/>
 	<Script file="Modules\Blizzard\NameplateHitRect.lua"/>
 	<Script file="Modules\Blizzard\NameplateTotemData.lua"/>
+	<Script file="Modules\Blizzard\NameplatePetIcons.lua"/>
 	<Script file="Modules\Blizzard\NameplateTotems.lua"/>
 	<Script file="Modules\Blizzard\NamePlateCastEnhancements.lua"/>
 	<Script file="Modules\Blizzard\Nameplate.lua"/>
@@ -128,6 +131,14 @@
 	<Script file="Data\SpecHints.lua"/>
 	<Script file="Modules\Blizzard\ThirdSpec.lua"/>
 	<Script file="Modules\Blizzard\TalentFrame.lua"/>
+
+	<Script file="Modules\Blizzard\GossipCards.lua"/>
+	<Script file="Modules\Alerts\SpellAlertData.lua"/>
+	<Script file="Modules\Alerts\SpellAlerts.lua"/>
+	<Script file="Modules\Blizzard\PvP\ArenaSpectator.lua"/>
+	<Script file="Modules\Blizzard\PvP\SoloBattlemaster.lua"/>
+	<Script file="Modules\Blizzard\PvP\SoloCheckman.lua"/>
+	<Script file="Modules\Blizzard\PvP\TopKillers.lua"/>
 
 	<Script file="Modules\Buffs\AuraSource.lua"/>
 	<Script file="Modules\Buffs\BuffFrame.lua"/>

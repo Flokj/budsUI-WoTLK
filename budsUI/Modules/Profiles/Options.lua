@@ -15,7 +15,7 @@ local ALLOWED_GROUPS = {
 	["Filger"] = true, ["General"] = true, ["InternalCooldowns"] = true, ["Loot"] = true,
 	["Minimap"] = true, ["Misc"] = true, ["MoverPositions"] = true,
 	["Nameplate"] = true, ["PowerBar"] = true, ["PulseCD"] = true,
-	["Skins"] = true, ["ThreatMeter"] = true, ["Tooltip"] = true, ["Unitframe"] = true,
+	["Skins"] = true, ["SpellAlerts"] = true, ["ThreatMeter"] = true, ["Tooltip"] = true, ["Unitframe"] = true,
 }
 
 -- ===== Delta / Pruning Helper =====
