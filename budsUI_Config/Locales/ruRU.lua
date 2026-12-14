@@ -1,4 +1,4 @@
--- Russian configuration locale. English loads first as a fallback.
+﻿-- Russian configuration locale. English loads first as a fallback.
 if GetLocale() ~= "ruRU" then return end
 
 -- Keep the fallback captions before replacing their L_* values below.
@@ -208,6 +208,10 @@ L_GUI_MISC_SOLOQUEUE = "Кнопка соло-очереди"
 L_GUI_MISC_SOLOQUEUE_SIZE = "Размер кнопки"
 L_GUI_MISC_SOLOQUEUE_QUEUED = "Размер в очереди"
 L_GUI_MISC_SOLOQUEUE_MOUSE = "Только при наведении мыши"
+-- Macro manager
+L_GUI_MISC_MACROS = "Менеджер макросов"
+L_GUI_MISC_MACROS_OPEN = "Открыть окно макросов"
+L_GUI_MISC_MACROS_OPEN_BUTTON = "Открыть"
 L_GUI_MISC_FADE = "Затухание"
 L_GUI_MISC_MICRO_FADE = "Затухание микроменю и кнопки сумки"
 -- Nameplates

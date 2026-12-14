@@ -218,6 +218,11 @@ C["SpellAlerts"] = {
 	["Spells"] = {},
 }
 
+-- Macro manager (FrostAtomUI Macros port)
+C["Macros"] = {
+	["enabled"] = true,
+}
+
 -- Miscellaneous Options
 C["Misc"] = {
 	["AFKCamera"] = false,

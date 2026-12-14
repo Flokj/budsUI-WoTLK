@@ -1,0 +1,4 @@
+<Bindings>
+	<!-- Secure toggle button created by Modules\Macros\SecureList.lua. -->
+	<Binding name="CLICK budsUIMacrosToggle:LeftButton" header="BINDING_HEADER_MISC" />
+</Bindings>

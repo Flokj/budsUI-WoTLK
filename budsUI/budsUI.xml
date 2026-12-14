@@ -135,6 +135,18 @@
 	<Script file="Modules\Blizzard\GossipCards.lua"/>
 	<Script file="Modules\Alerts\SpellAlertData.lua"/>
 	<Script file="Modules\Alerts\SpellAlerts.lua"/>
+
+	<Script file="Modules\Macros\Init.lua"/>
+	<Script file="Modules\Macros\Kit\Util.lua"/>
+	<Script file="Modules\Macros\Kit\Scheduler.lua"/>
+	<Script file="Modules\Macros\Kit\Encode.lua"/>
+	<Script file="Modules\Macros\Kit\Serialize.lua"/>
+	<Script file="Modules\Macros\Kit\Skin.lua"/>
+	<Script file="Modules\Macros\Parser.lua"/>
+	<Script file="Modules\Macros\Macros.lua"/>
+	<Script file="Modules\Macros\SecureList.lua"/>
+	<Script file="Modules\Macros\Sharing.lua"/>
+	<Script file="Modules\Macros\Window.lua"/>
 	<Script file="Modules\Blizzard\PvP\ArenaSpectator.lua"/>
 	<Script file="Modules\Blizzard\PvP\SoloBattlemaster.lua"/>
 	<Script file="Modules\Blizzard\PvP\SoloCheckman.lua"/>

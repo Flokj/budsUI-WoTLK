@@ -184,5 +184,21 @@ ns.RegisterPage({
 		T("SoloQueueMouseover", L_GUI_MISC_SOLOQUEUE_MOUSE or "Show on mouseover only", {
 			type = "toggle", enabledBy = "Misc.SoloQueue",
 		}),
+		{ header = L_GUI_MISC_MACROS or "Macros" },
+		{
+			group = "Macros", option = "enabled", label = L_GUI_MISC_MACROS or "Macro manager",
+			type = "toggle",
+			desc = "Replaces the /macro window: macros of any length, syntax and error highlighting, key bindings right in the window. /macro or /macros opens it.",
+		},
+		{
+			group = "Macros", option = "OpenMacroWindow", label = L_GUI_MISC_MACROS_OPEN or "Open macro window",
+			type = "execute", text = L_GUI_MISC_MACROS_OPEN_BUTTON or "Open", noReset = true,
+			func = function()
+				local K = ns.Engine()
+				if K and K.Macros and K.Macros:GetModule("Macros") then
+					K.Macros:GetModule("Macros").Toggle()
+				end
+			end,
+		},
 	},
 })

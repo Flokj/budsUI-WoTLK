@@ -115,6 +115,30 @@ function Frame:GetObjectType() return self.kind end
 function Frame:GetNumChildren() return 0 end
 function Frame:GetNumRegions() return 0 end
 function Frame:SetFrameLevel(value) self.frameLevel = value end
+function Frame:SetToplevel(value) self.toplevel = value end
+function Frame:CreateAnimationGroup()
+	local group = {}
+	function group:SetLooping() end
+	function group:Play() end
+	function group:Stop() end
+	function group:Finish() end
+	function group:SetScript(event, callback) group[event] = callback end
+	function group:CreateAnimation()
+		local animation = {}
+		function animation:SetDuration() end
+		function animation:SetOrder() end
+		function animation:SetOffset() end
+		function animation:SetChange() end
+		function animation:SetFromAlpha() end
+		function animation:SetToAlpha() end
+		function animation:SetSmoothing() end
+		function animation:SetScript(event, callback) animation[event] = callback end
+		return animation
+	end
+	return group
+end
+function Frame:Raise() end
+function Frame:Lower() end
 function Frame:GetFrameLevel() return self.frameLevel or 1 end
 function Frame:SetScript(event, callback) self.scripts[event] = callback end
 function Frame:GetScript(event) return self.scripts[event] end
@@ -202,6 +226,7 @@ IsControlKeyDown = function() return Test.ctrl == true end
 ShowUIPanel = function(frame) frame:Show() end
 HideUIPanel = function(frame) frame:Hide() end
 GetLocale = function() return Test.locale end
+InCombatLockdown = function() return Test.combat == true end
 IsLoggedIn = function() return Test.loggedIn ~= false end
 GetTime = function() return Test.now end
 UnitGUID = function(unit) return unit == "player" and Test.playerGUID or nil end
@@ -209,8 +234,11 @@ UnitName = function(unit) return unit == "player" and (Test.playerName or "Playe
 UnitHealth = function() return Test.health end
 UnitHealthMax = function() return Test.healthMax end
 IsInInstance = function() return Test.instanceType ~= "none", Test.instanceType end
+GetItemInfo = function() return nil end
+GetSpellTexture = function() return nil end
+GetSpellName = function() return nil end
 GetSpellInfo = function(id)
-	assert(type(id) == "number", "GetSpellInfo needs a spell ID")
+	if type(id) ~= "number" then return nil end
 	return "Spell " .. id, "", "Icon " .. id
 end
 GetPlayerInfoByGUID = function() return "Mage", "MAGE" end

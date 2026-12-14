@@ -11,3 +11,4 @@
 ## X-oUF: budsUF
 
 budsUI.xml
+Bindings.xml

@@ -1,4 +1,4 @@
--- Localization for enUS & enGB clients
+﻿-- Localization for enUS & enGB clients
 
 -- Actionbar Localization
 L_GUI_ACTIONBAR_BOTTOMBARS = "Number of action bars on the bottom (1, 2 or 3)"
@@ -201,6 +201,10 @@ L_GUI_MISC_SOLOQUEUE = "Solo queue button"
 L_GUI_MISC_SOLOQUEUE_SIZE = "Button size"
 L_GUI_MISC_SOLOQUEUE_QUEUED = "Size while queued"
 L_GUI_MISC_SOLOQUEUE_MOUSE = "Show on mouseover only"
+-- Macro manager
+L_GUI_MISC_MACROS = "Macro manager"
+L_GUI_MISC_MACROS_OPEN = "Open macro window"
+L_GUI_MISC_MACROS_OPEN_BUTTON = "Open"
 -- Nameplate Localization
 L_GUI_NAMEPLATE_AD_HEIGHT = "Additional height for selected nameplate"
 L_GUI_NAMEPLATE_AD_WIDTH = "Additional width for selected nameplate"
