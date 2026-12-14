@@ -46,6 +46,38 @@ LFRQueueFrameSpecificListScrollFrame:ClearAllPoints()
 LFRQueueFrameSpecificListScrollFrame:SetPoint("TOPLEFT", LFRQueueFrameSpecificListButton1, "TOPLEFT", 0, 0)
 LFRQueueFrameSpecificListScrollFrame:SetPoint("BOTTOMRIGHT", LFRQueueFrameSpecificListButton14, "BOTTOMRIGHT", 0, -2)
 
+-- The client's LFD cooldown frame fires UNIT_AURA without a unit, while the stock
+-- handler does strsub(arg1, 1, 5) and errors. Drop the payload-less event.
+do
+	local function guard(name)
+		local frame = _G[name]
+		if not frame or frame.budsAuraGuard then
+			return
+		end
+		local ok, handler = pcall(frame.GetScript, frame, "OnEvent")
+		if not ok or type(handler) ~= "function" then
+			return
+		end
+		frame.budsAuraGuard = true
+		frame:SetScript("OnEvent", function(self, event, ...)
+			if event == "UNIT_AURA" and select(1, ...) == nil then
+				return
+			end
+			return handler(self, event, ...)
+		end)
+	end
+	guard("LFDQueueFrameCooldownFrame")
+	guard("LFDQueueFrameRandomCooldownFrame")
+
+	local loader = CreateFrame("Frame")
+	loader:RegisterEvent("PLAYER_LOGIN")
+	loader:SetScript("OnEvent", function(self)
+		self:UnregisterEvent("PLAYER_LOGIN")
+		guard("LFDQueueFrameCooldownFrame")
+		guard("LFDQueueFrameRandomCooldownFrame")
+	end)
+end
+
 -- Misclicks for some popups
 StaticPopupDialogs.RESURRECT.hideOnEscape = nil
 StaticPopupDialogs.AREA_SPIRIT_HEAL.hideOnEscape = nil
