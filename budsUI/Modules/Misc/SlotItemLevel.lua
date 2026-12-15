@@ -1,7 +1,8 @@
-local K, C, L = select(2, ...):unpack()
+local K, C, L, _ = select(2, ...):unpack()
 
 local _G = _G
 local pairs = pairs
+local tonumber = tonumber
 
 local GetInventoryItemID = GetInventoryItemID
 local GetInventoryItemLink = GetInventoryItemLink
@@ -11,90 +12,125 @@ local GetItemInfo = GetItemInfo
 local GetItemQualityColor = GetItemQualityColor
 local InCombatLockdown = InCombatLockdown
 local IsAddOnLoaded = IsAddOnLoaded
+local hooksecurefunc = hooksecurefunc
 
-local slots = {
-	"HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "WristSlot", 
-	"MainHandSlot", "SecondaryHandSlot", "RangedSlot", "HandsSlot",	"WaistSlot", 
-	"LegsSlot", "FeetSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot"
+local SLOTS = {
+	"HeadSlot", "NeckSlot", "ShoulderSlot", "BackSlot", "ChestSlot", "WristSlot",
+	"MainHandSlot", "SecondaryHandSlot", "RangedSlot", "HandsSlot", "WaistSlot",
+	"LegsSlot", "FeetSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot",
 }
 
+local buttons = { Character = {}, Inspect = {} }
+local hookedSlots = {}
 local frame = CreateFrame("Frame")
 local updatePendingCombat = false
 
--- itemID can read as nil for a moment after a zone change (arena exit), so fall back to the link
-local function SlotItemID(unit, slotID)
-	local itemID = GetInventoryItemID(unit, slotID)
-	if itemID then return itemID end
+local function UnitFor(baseName)
+	if baseName == "Character" then
+		if InCombatLockdown() then
+			updatePendingCombat = true
+			frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+			return nil
+		end
+		return "player"
+	end
+	if InspectFrame and InspectFrame:IsShown() then
+		return InspectFrame.unit
+	end
+end
 
+-- The link is always current; GetInventoryItemID lags for a moment on some swaps.
+local function SlotItemID(unit, slotID)
 	local link = GetInventoryItemLink(unit, slotID)
 	if link then
-		return tonumber(link:match("item:(%d+)"))
+		local itemID = tonumber(link:match("item:(%d+)"))
+		if itemID then
+			return itemID
+		end
+	end
+	return GetInventoryItemID(unit, slotID)
+end
+
+local function EnsureText(button)
+	if not button.t then
+		local font, _, flags = NumberFontNormal:GetFont()
+		button.t = button:CreateFontString(nil, "OVERLAY")
+		button.t:SetFont(font, 12, flags)
+		button.t:SetPoint("TOP", button, "TOP", 0, -3)
+	end
+	return button.t
+end
+
+local function UpdateSlot(button, unit)
+	if not unit then return end
+	local slotID = button:GetID()
+	if not slotID or slotID == 0 then
+		local name = button:GetName()
+		local slotName = name and name:gsub("^Character", ""):gsub("^Inspect", "")
+		slotID = slotName and GetInventorySlotInfo(slotName)
+	end
+	if not slotID then return end
+	local text = EnsureText(button)
+	local itemID = SlotItemID(unit, slotID)
+
+	if itemID then
+		local _, _, rarity, itemLevel = GetItemInfo(itemID)
+		if itemLevel then
+			text:SetText(itemLevel)
+			if rarity and rarity > 1 then
+				local r, g, b = GetItemQualityColor(rarity)
+				text:SetTextColor(r, g, b)
+			else
+				text:SetTextColor(1, 1, 1)
+			end
+		end
+	elseif not GetInventoryItemTexture(unit, slotID) then
+		text:SetText("")
+	end
+end
+
+local function UpdatePanel(baseName)
+	local unit = UnitFor(baseName)
+	if not unit then return end
+	local list = buttons[baseName]
+	for _, button in pairs(list) do
+		UpdateSlot(button, unit)
 	end
 end
 
 local function CreateButtonsText(baseName)
-	for _, slot in pairs(slots) do
+	local list = buttons[baseName]
+	for _, slot in pairs(SLOTS) do
 		local button = _G[baseName..slot]
-		if button and not button.t then
-			local font, _, flags = NumberFontNormal:GetFont()
-			button.t = button:CreateFontString(nil, "OVERLAY")
-			button.t:SetFont(font, 12, flags)
-			button.t:SetPoint("TOP", button, "TOP", 0, -3)
-			button.t:SetText("")
+		if button then
+			list[#list + 1] = button
+			EnsureText(button)
 		end
 	end
 end
 
-local function UpdateButtonsText(baseName)
-	local unit
-	if baseName == "Character" then
-		unit = "player"
-		if InCombatLockdown() then
-			updatePendingCombat = true
-			frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-			return
-		end
-	elseif baseName == "Inspect" then
-		if not (InspectFrame and InspectFrame:IsShown()) then return end
-		unit = InspectFrame.unit
-	end
-
-	if not unit then return end
-
-	for _, slot in pairs(slots) do
-		local button = _G[baseName..slot]
-		if button and button.t then
-			local slotID = GetInventorySlotInfo(slot)
-			local itemID = SlotItemID(unit, slotID)
-
-			if itemID then
-				local _, _, rarity, itemLevel = GetItemInfo(itemID)
-				if itemLevel then
-					button.t:SetText(itemLevel)
-					if rarity and rarity > 1 then
-						local r, g, b = GetItemQualityColor(rarity)
-						button.t:SetTextColor(r, g, b)
-					else
-						button.t:SetTextColor(1, 1, 1)
-					end
-				end
-			elseif not GetInventoryItemTexture(unit, slotID) then
-				button.t:SetText("")
-			end
-		end
-	end
+-- Blizzard refreshes a slot on every relevant event; follow its paint instead of
+-- guessing which event fired.
+local function HookSlotUpdate(name)
+	if not _G[name] or not hooksecurefunc or hookedSlots[name] then return end
+	hookedSlots[name] = true
+	hooksecurefunc(name, function(button)
+		if not button then return end
+		local buttonName = button:GetName()
+		if not buttonName then return end
+		local baseName = buttonName:match("^Inspect") and "Inspect" or "Character"
+		UpdateSlot(button, UnitFor(baseName))
+	end)
 end
 
 local function InitInspectUI()
+	if buttons.Inspect[1] or not InspectFrame then return end
 	CreateButtonsText("Inspect")
-	InspectFrame:HookScript("OnShow", function()
-		UpdateButtonsText("Inspect")
-	end)
+	InspectFrame:HookScript("OnShow", function() UpdatePanel("Inspect") end)
 	if hooksecurefunc then
-		hooksecurefunc("InspectFrame_UnitChanged", function()
-			UpdateButtonsText("Inspect")
-		end)
+		hooksecurefunc("InspectFrame_UnitChanged", function() UpdatePanel("Inspect") end)
 	end
+	HookSlotUpdate("InspectPaperDollItemSlotButton_Update")
 end
 
 frame:RegisterEvent("PLAYER_LOGIN")
@@ -104,11 +140,13 @@ frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 
 frame:SetScript("OnEvent", function(self, event, arg1)
 	if C.Misc.ItemLevel ~= true then return end
+
 	if event == "PLAYER_LOGIN" then
 		CreateButtonsText("Character")
-		UpdateButtonsText("Character")
+		UpdatePanel("Character")
+		HookSlotUpdate("PaperDollItemSlotButton_Update")
 		if CharacterFrame then
-			CharacterFrame:HookScript("OnShow", function() UpdateButtonsText("Character") end)
+			CharacterFrame:HookScript("OnShow", function() UpdatePanel("Character") end)
 		end
 
 		if IsAddOnLoaded("Blizzard_InspectUI") or InspectFrame then
@@ -117,30 +155,28 @@ frame:SetScript("OnEvent", function(self, event, arg1)
 			self:RegisterEvent("ADDON_LOADED")
 		end
 
-	elseif event == "PLAYER_ENTERING_WORLD" then
-		UpdateButtonsText("Character")
-		UpdateButtonsText("Inspect")
-
 	elseif event == "ADDON_LOADED" and arg1 == "Blizzard_InspectUI" then
 		InitInspectUI()
 		self:UnregisterEvent("ADDON_LOADED")
 
+	elseif event == "PLAYER_ENTERING_WORLD" then
+		UpdatePanel("Character")
+		UpdatePanel("Inspect")
+
 	elseif event == "UNIT_INVENTORY_CHANGED" then
 		if arg1 == "player" then
-			UpdateButtonsText("Character")
+			UpdatePanel("Character")
 		elseif InspectFrame and InspectFrame:IsShown() and arg1 == InspectFrame.unit then
-			UpdateButtonsText("Inspect")
+			UpdatePanel("Inspect")
 		end
 
 	elseif event == "GET_ITEM_INFO_RECEIVED" then
-		UpdateButtonsText("Character")
-		if InspectFrame and InspectFrame:IsShown() then
-			UpdateButtonsText("Inspect")
-		end
+		UpdatePanel("Character")
+		UpdatePanel("Inspect")
 
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		updatePendingCombat = false
-		UpdateButtonsText("Character")
+		UpdatePanel("Character")
 		if not updatePendingCombat then
 			self:UnregisterEvent("PLAYER_REGEN_ENABLED")
 		end

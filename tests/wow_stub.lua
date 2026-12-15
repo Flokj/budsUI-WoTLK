@@ -57,6 +57,30 @@ function CreateFrame(kind, name, parent, template)
 	return object
 end
 function Frame:GetName() return self.name end
+local function pack(...) return { n = select("#", ...), ... } end
+
+function hooksecurefunc(target, key, callback)
+	if type(key) == "function" then
+		callback, key = key, nil
+	end
+	if type(target) == "string" then
+		local original = _G[target]
+		if type(original) ~= "function" then return end
+		_G[target] = function(...)
+			local result = pack(original(...))
+			callback(...)
+			return unpack(result, 1, result.n)
+		end
+	else
+		local original = target[key]
+		target[key] = function(...)
+			local result = pack(original(...))
+			callback(...)
+			return unpack(result, 1, result.n)
+		end
+	end
+end
+
 function Frame:SetID(id) self.id = id end
 function Frame:GetID() return self.id or 0 end
 function Frame:GetParent() return self.parent end

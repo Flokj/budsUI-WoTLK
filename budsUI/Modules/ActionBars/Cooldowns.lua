@@ -161,6 +161,38 @@ local function Timer_Start(self, start, duration)
 end
 hooksecurefunc(getmetatable(_G["ActionButton1Cooldown"]).__index, "SetCooldown", Timer_Start)
 
+-- Action bars do not always push SetCooldown through the hook (UI reload with the
+-- ability already on cooldown, page flip, bonus bar swap), so re-read the state
+-- from the action whenever the bars say something changed.
+local BARS = { "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
+	"MultiBarRightButton", "MultiBarLeftButton", "BonusActionButton" }
+
+local function SyncBars()
+	if not GetActionCooldown then return end
+	for b = 1, #BARS do
+		local prefix = BARS[b]
+		for index = 1, 12 do
+			local button = _G[prefix..index]
+			if button and button:IsShown() then
+				local action = button.action or 0
+				if action > 0 then
+					local cooldown = _G[button:GetName().."Cooldown"]
+					if cooldown then
+						Timer_Start(cooldown, GetActionCooldown(action))
+					end
+				end
+			end
+		end
+	end
+end
+
+local sync = CreateFrame("Frame")
+sync:RegisterEvent("ACTIONBAR_UPDATE_COOLDOWN")
+sync:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
+sync:RegisterEvent("PLAYER_ENTERING_WORLD")
+sync:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
+sync:SetScript("OnEvent", SyncBars)
+
 -- Config page hook: re-apply the configured sizes to cooldowns already on screen.
 K.CooldownText_Refresh = function()
 	for cd in pairs(tracked) do
