@@ -305,6 +305,8 @@ C["Nameplate"] = {
 	["PetIconsFriendly"] = true,
 	["PetIconSize"] = 22,
 	["PetIconTargetBorder"] = true,
+	-- Arena opponent number left of enemy nameplates
+	["ArenaNumbers"] = true,
 	-- Totem nameplate icons (FrostAtomUI Totems port)
 	["TotemIcons"] = true,
 	["TotemFilter"] = "important",

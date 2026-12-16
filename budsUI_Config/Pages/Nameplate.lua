@@ -155,6 +155,12 @@ local generalSchema = {
 		enabledBy = { "Nameplate.Enable", "Nameplate.PetIcons" },
 		desc = "Draw a white frame and background around a pet icon that is your target.",
 	}),
+	{ header = L_GUI_NAMEPLATE_INDICATORS or "Indicators" },
+	T("ArenaNumbers", L_GUI_NAMEPLATE_ARENA_NUMBERS or "Arena numbers", {
+		type = "toggle",
+		enabledBy = "Nameplate.Enable",
+		desc = L_GUI_NAMEPLATE_ARENA_NUMBERS_DESC or "Arena opponent number (1, 2, 3) to the left of enemy nameplates in arena.",
+	}),
 }
 
 local function getBlacklist()

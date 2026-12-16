@@ -13,15 +13,12 @@ local function Kill(frame)
 	if frame.UnregisterAllEvents then frame:UnregisterAllEvents() end
 end
 
-local CATEGORY_TITLES = {
-	["ITEM_LEVEL"] = "Item Level",
-	["BASE_STATS"] = "Base Stats",
-	["MELEE_COMBAT"] = "Melee",
-	["RANGED_COMBAT"] = "Ranged",
-	["SPELL_COMBAT"] = "Spell",
-	["DEFENSES"] = DEFENSE or "Defense",
-	["RESISTANCE"] = "Resistance"
-}
+local ITEM_LEVEL_TITLE = ITEM_LEVEL and (ITEM_LEVEL:gsub("%%d.*", ""):match("^%s*(.-)%s*$")) or "Item Level"
+
+local qualityColors = {}
+for i = 0, 7 do
+	qualityColors[i] = { GetItemQualityColor(i) }
+end
 
 local PAPERDOLL_STATINFO = {
 	["ITEM_LEVEL"] = {
@@ -312,9 +309,45 @@ function module:GetGearScore()
 	return nil
 end
 
+local function HasTitanGrip()
+	if select(2, UnitClass("player")) ~= "WARRIOR" or not GetTalentInfo then return false end
+	local ok, _, _, _, _, rank = pcall(GetTalentInfo, 2, 27)
+	return ok and rank == 1
+end
+
+-- Same math as ElvUI's LibCompat GetAverageItemLevel (dual wield counts 17 slots,
+-- two handed weapons 16, color is the average of equipped item qualities).
+local function AverageItemLevel()
+	local items = 16
+	local ilvl = 0
+	local count, sumR, sumG, sumB = 0, 0, 0, 0
+	for slotID = 1, 18 do
+		if slotID ~= (INVSLOT_BODY or 4) then
+			local itemLink = GetInventoryItemLink("player", slotID)
+			if itemLink then
+				local _, _, quality, itemLevel, _, _, _, _, equipLoc = GetItemInfo(itemLink)
+				if itemLevel then
+					ilvl = ilvl + itemLevel
+					local color = qualityColors[quality or 1] or qualityColors[1]
+					sumR, sumG, sumB = sumR + color[1], sumG + color[2], sumB + color[3]
+					count = count + 1
+					if slotID == (INVSLOT_MAINHAND or 16) and (equipLoc ~= "INVTYPE_2HWEAPON" or HasTitanGrip()) then
+						items = 17
+					end
+				end
+			end
+		end
+	end
+	if count == 0 then
+		return ilvl / items, 1, 1, 1
+	end
+	return ilvl / items, sumR / count, sumG / count, sumB / count
+end
+
 function module:ItemLevel(statFrame, unit)
-	local score, r, g, b = module:GetGearScore()
+	if not self.Initialized then return end
 	local labelText = _G[statFrame:GetName().."Label"] or statFrame.Label
+	local score, r, g, b = module:GetGearScore()
 	if score then
 		if labelText then
 			labelText:SetText(score)
@@ -323,19 +356,11 @@ function module:ItemLevel(statFrame, unit)
 		return
 	end
 
-	local ilvl, items = 0, 16
-	for slotID = 1, 18 do
-		if slotID ~= 4 then
-			local itemLink = GetInventoryItemLink("player", slotID)
-			if itemLink then
-				local lvl = select(4, GetItemInfo(itemLink))
-				if lvl then ilvl = ilvl + lvl end
-			end
-		end
-	end
+	local avgItemLevel, cr, cg, cb = AverageItemLevel()
+	local rounded = math.floor(avgItemLevel * 100 + 0.5) / 100
 	if labelText then
-		labelText:SetFormattedText("%.1f", ilvl / items)
-		labelText:SetTextColor(1, 0.82, 0)
+		labelText:SetText(rounded)
+		labelText:SetTextColor(cr, cg, cb)
 	end
 end
 
@@ -463,6 +488,7 @@ end
 
 function module:SetResistance(statFrame, unit, resistanceIndex)
 	local base, resistance, positive, negative = UnitResistance(unit, resistanceIndex)
+	local petBonus = ComputePetBonus and ComputePetBonus("PET_BONUS_RES", resistance) or 0
 	local resistanceNameShort = _G["SPELL_SCHOOL"..resistanceIndex.."_CAP"] or ""
 	local resistanceName = _G["RESISTANCE"..resistanceIndex.."_NAME"] or ""
 	local resistanceIconCode = "|TInterface\\PaperDollInfoFrame\\SpellSchoolIcon"..(resistanceIndex + 1)..":14:14:2:2:16:16:2:14:2:14|t"
@@ -516,6 +542,9 @@ function module:SetResistance(statFrame, unit, resistanceIndex)
 	end
 	if RESISTANCE_TOOLTIP_SUBTEXT then
 		statFrame.tooltip2 = string.format(RESISTANCE_TOOLTIP_SUBTEXT, _G["RESISTANCE_TYPE"..resistanceIndex] or "", unitLevel, resistanceLevel or "")
+	end
+	if petBonus > 0 then
+		statFrame.tooltip2 = (statFrame.tooltip2 or "").."\n"..string.format(PET_BONUS_TOOLTIP_RESISTANCE or "%s", petBonus)
 	end
 	statFrame:Show()
 end
@@ -588,15 +617,60 @@ end
 function module:SetMeleeDPS(statFrame, unit)
 	local labelText = _G[statFrame:GetName().."Label"] or statFrame.Label
 	local valueText = _G[statFrame:GetName().."StatText"] or statFrame.Value
-	if labelText then labelText:SetFormattedText(STAT_FORMAT or "%s:", "Damage Per Second") end
-	local speed = UnitAttackSpeed(unit) or 1
-	local minDamage, maxDamage = UnitDamage(unit)
-	local dps = ((minDamage or 0) + (maxDamage or 0)) / 2 / speed
-	if valueText then valueText:SetText(string.format("%.1F", dps)) end
-	
+	local dpsTitle = DAMAGE_PER_SECOND or "Damage Per Second"
+	if labelText then labelText:SetFormattedText(STAT_FORMAT or "%s:", dpsTitle) end
+
+	local speed, offhandSpeed = UnitAttackSpeed(unit)
+	local minDamage, maxDamage, minOffHandDamage, maxOffHandDamage, physicalBonusPos, physicalBonusNeg, percent = UnitDamage(unit)
+	speed = speed or 1
+	percent = percent and percent > 0 and percent or 1
+	physicalBonusPos = physicalBonusPos or 0
+	physicalBonusNeg = physicalBonusNeg or 0
+
+	minDamage = ((minDamage or 0) / percent) - physicalBonusPos - physicalBonusNeg
+	maxDamage = ((maxDamage or 0) / percent) - physicalBonusPos - physicalBonusNeg
+
+	local baseDamage = (minDamage + maxDamage) * 0.5
+	local fullDamage = (baseDamage + physicalBonusPos + physicalBonusNeg) * percent
+	local totalBonus = fullDamage - baseDamage
+	local damagePerSecond = math.max(fullDamage, 1) / speed
+
+	local colorPos = "|cff20ff20"
+	local colorNeg = "|cffff2020"
+	if totalBonus < 0.1 and totalBonus > -0.1 then
+		totalBonus = 0.0
+	end
+
+	local text
+	if totalBonus == 0 then
+		text = string.format("%.1F", damagePerSecond)
+	else
+		text = (totalBonus > 0 and colorPos or colorNeg)..string.format("%.1F", damagePerSecond).."|r"
+	end
+
+	if offhandSpeed then
+		minOffHandDamage = ((minOffHandDamage or 0) / percent) - physicalBonusPos - physicalBonusNeg
+		maxOffHandDamage = ((maxOffHandDamage or 0) / percent) - physicalBonusPos - physicalBonusNeg
+		local offhandBaseDamage = (minOffHandDamage + maxOffHandDamage) * 0.5
+		local offhandFullDamage = (offhandBaseDamage + physicalBonusPos + physicalBonusNeg) * percent
+		local offhandDamagePerSecond = math.max(offhandFullDamage, 1) / offhandSpeed
+		local offhandTotalBonus = offhandFullDamage - offhandBaseDamage
+		if offhandTotalBonus < 0.1 and offhandTotalBonus > -0.1 then
+			offhandTotalBonus = 0.0
+		end
+		local separator = (damagePerSecond > 1000 and offhandDamagePerSecond > 1000) and "/" or " / "
+		if offhandTotalBonus == 0 then
+			text = text..separator..string.format("%.1F", offhandDamagePerSecond)
+		else
+			text = text..separator..(offhandTotalBonus > 0 and colorPos or colorNeg)..string.format("%.1F", offhandDamagePerSecond).."|r"
+		end
+	end
+
+	if valueText then valueText:SetText(text) end
+
 	local highlightCode = HIGHLIGHT_FONT_COLOR_CODE or "|cffffffff"
 	local closeCode = FONT_COLOR_CODE_CLOSE or "|r"
-	statFrame.tooltip = highlightCode..(DAMAGE_PER_SECOND or "Damage Per Second")..closeCode
+	statFrame.tooltip = highlightCode..dpsTitle..closeCode
 	statFrame.tooltip2 = nil
 	statFrame:Show()
 end
@@ -619,29 +693,33 @@ function module:SetMeleeCritChance(statFrame, unit)
 end
 
 function module:PaperDollFrame_UpdateStatCategory(categoryFrame)
-	if not categoryFrame or not categoryFrame.Category then return end
+	if not categoryFrame then return end
+	if not categoryFrame.Category then
+		categoryFrame:Hide()
+		return
+	end
 
 	local category = categoryFrame.Category
 	local categoryInfo = PAPERDOLL_STATCATEGORIES[category]
 
-	local title = CATEGORY_TITLES[category] or category
-	if category == "ITEM_LEVEL" and module:GetGearScore() then
-		title = "Gear Score"
+	if categoryFrame.NameText then
+		if category == "ITEM_LEVEL" then
+			categoryFrame.NameText:SetText(module:GetGearScore() and "Gear Score" or ITEM_LEVEL_TITLE)
+		elseif category == "RESISTANCE" then
+			categoryFrame.NameText:SetText(RESISTANCE or "Resistance")
+		elseif category == "DEFENSES" then
+			categoryFrame.NameText:SetText(DEFENSE or "Defense")
+		else
+			categoryFrame.NameText:SetText(_G["PLAYERSTAT_"..category] or category)
+		end
 	end
 
 	if categoryFrame.collapsed then
-		if categoryFrame.NameText then
-			categoryFrame.NameText:SetText(title .. "  [+]")
-		end
 		for i = 1, #categoryFrame.Stats do
 			categoryFrame.Stats[i]:Hide()
 		end
-		categoryFrame:SetHeight(20)
+		categoryFrame:SetHeight(18)
 		return
-	else
-		if categoryFrame.NameText then
-			categoryFrame.NameText:SetText(title)
-		end
 	end
 
 	local totalHeight = 20
@@ -672,28 +750,32 @@ function module:PaperDollFrame_UpdateStatCategory(categoryFrame)
 				local valueText = _G[statFrame:GetName().."StatText"] or statFrame.Value
 
 				if stat == "ITEM_LEVEL" then
-					statFrame:SetHeight(26)
+					statFrame:SetHeight(30)
 					if labelText then
-						labelText:SetWidth(165)
+						labelText:SetWidth(187)
 						labelText:ClearAllPoints()
 						labelText:SetPoint("CENTER", statFrame, "CENTER", 0, 0)
 						labelText:SetJustifyH("CENTER")
 						labelText:SetFont(STANDARD_TEXT_FONT, 18, "OUTLINE")
+						labelText:SetTextColor(1, 0.82, 0)
 					end
 					if valueText then valueText:SetText("") end
 				else
 					statFrame:SetHeight(15)
 					if labelText then
-						labelText:SetWidth(110)
+						labelText:SetWidth(122)
 						labelText:ClearAllPoints()
 						labelText:SetPoint("LEFT", statFrame, "LEFT", 2, 0)
 						labelText:SetJustifyH("LEFT")
 						labelText:SetFont(STANDARD_TEXT_FONT, 12, "")
+						labelText:SetTextColor(1, 0.82, 0)
 					end
 				end
 
 				statFrame.tooltip = nil
 				statFrame.tooltip2 = nil
+				statFrame.UpdateTooltip = nil
+				statFrame:SetScript("OnUpdate", nil)
 
 				if statInfo.updateFunc2 then
 					statFrame:SetScript("OnEnter", function(self)
@@ -715,6 +797,11 @@ function module:PaperDollFrame_UpdateStatCategory(categoryFrame)
 					numVisible = numVisible + 1
 					totalHeight = totalHeight + statFrame:GetHeight() + 2
 					prevStatFrame = statFrame
+
+					if GameTooltip:GetOwner() == statFrame then
+						local onEnter = statFrame:GetScript("OnEnter")
+						if onEnter then onEnter(statFrame) end
+					end
 				end
 			end
 		end
@@ -1085,21 +1172,34 @@ function module:Initialize()
 	self.Initialized = true
 end
 
+local UNIT_EVENTS = {
+	UNIT_RESISTANCES = true,
+	UNIT_STATS = true,
+	UNIT_DAMAGE = true,
+	UNIT_ATTACK = true,
+	UNIT_ATTACK_SPEED = true,
+	UNIT_ATTACK_POWER = true,
+	UNIT_RANGEDDAMAGE = true,
+	UNIT_RANGED_ATTACK_POWER = true,
+	UNIT_LEVEL = true,
+}
+
+local function QueuedUpdate(self)
+	module:PaperDollFrame_UpdateStats()
+	self:SetScript("OnUpdate", nil)
+end
+
 module:RegisterEvent("PLAYER_LOGIN")
 module:SetScript("OnEvent", function(self, event, unit)
 	if event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
 		self:Initialize()
 
-		self:RegisterEvent("UNIT_RESISTANCES")
-		self:RegisterEvent("UNIT_STATS")
-		self:RegisterEvent("UNIT_DAMAGE")
-		self:RegisterEvent("UNIT_ATTACK_SPEED")
-		self:RegisterEvent("UNIT_ATTACK_POWER")
-		self:RegisterEvent("UNIT_RANGEDDAMAGE")
-		self:RegisterEvent("UNIT_RANGED_ATTACK_POWER")
+		for name in pairs(UNIT_EVENTS) do
+			self:RegisterEvent(name)
+		end
 		self:RegisterEvent("COMBAT_RATING_UPDATE")
-		self:RegisterEvent("UNIT_LEVEL")
+		self:RegisterEvent("PLAYER_DAMAGE_DONE_MODS")
 		self:RegisterEvent("PLAYER_TALENT_UPDATE")
 		self:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 		self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
@@ -1113,12 +1213,12 @@ module:SetScript("OnEvent", function(self, event, unit)
 		return
 	end
 
-	if PaperDollFrame and PaperDollFrame:IsVisible() then
-		if unit == nil or unit == "player" then
-			if event == "UNIT_LEVEL" or event == "PLAYER_TALENT_UPDATE" then
-				self:PaperDollFrame_SetLevel()
-			end
-			self:PaperDollFrame_UpdateStats()
-		end
+	if not (PaperDollFrame and PaperDollFrame:IsVisible()) then return end
+	if UNIT_EVENTS[event] and unit and unit ~= "player" then return end
+
+	if event == "UNIT_LEVEL" or event == "PLAYER_TALENT_UPDATE" then
+		self:PaperDollFrame_SetLevel()
+		return
 	end
+	self:SetScript("OnUpdate", QueuedUpdate)
 end)

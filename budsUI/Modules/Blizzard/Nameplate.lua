@@ -1441,6 +1441,14 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 					K.Print("NameplateTotems error:", err)
 				end
 			end
+
+			-- Arena opponent number left of the plate (FrostAtomUI Identity port)
+			if K.NameplateArenaNumbers_Update then
+				local ok, err = pcall(K.NameplateArenaNumbers_Update, frame)
+				if not ok and C.General.DeveloperMode then
+					K.Print("NameplateArenaNumbers error:", err)
+				end
+			end
 			
 			-- Threat update (only when in combat and threat system active)
 			if C.Nameplate.EnhanceThreat and InCombatLockdown() then

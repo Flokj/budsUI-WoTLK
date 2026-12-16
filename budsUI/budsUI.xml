@@ -122,6 +122,7 @@
 	<Script file="Modules\Blizzard\NameplateTotemData.lua"/>
 	<Script file="Modules\Blizzard\NameplatePetIcons.lua"/>
 	<Script file="Modules\Blizzard\NameplateTotems.lua"/>
+	<Script file="Modules\Blizzard\NameplateArenaNumbers.lua"/>
 	<Script file="Modules\Blizzard\NamePlateCastEnhancements.lua"/>
 	<Script file="Modules\Blizzard\Nameplate.lua"/>
 	<Script file="Modules\Blizzard\RepReward.lua"/>
