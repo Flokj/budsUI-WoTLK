@@ -36,6 +36,14 @@ bit = { band = function(a, b)
 	end
 	return result
 end }
+bit.bor = function(a, b)
+	local result, place = 0, 1
+	while a > 0 or b > 0 do
+		if a % 2 == 1 or b % 2 == 1 then result = result + place end
+		a, b, place = math.floor(a / 2), math.floor(b / 2), place * 2
+	end
+	return result
+end
 
 local Frame = {}
 local function makeRegion(kind, name, parent)
@@ -194,7 +202,34 @@ function Frame:IsShown() return self.shown end
 function Frame:IsMouseOver() return Test.mouseover == true end
 function Frame:SetValue(value) self.value = value end
 function Frame:SetMinMaxValues(min, max) self.minMax = { min, max } end
+function Frame:SetValueStep(step) self.valueStep = step end
+function Frame:SetOrientation(orientation) self.orientation = orientation end
+function Frame:SetVerticalScroll(value) self.verticalScroll = value end
+function Frame:GetVerticalScroll() return self.verticalScroll or 0 end
+function Frame:UpdateScrollChildRect() end
+function Frame:SetScrollChild(child) self.scrollChild = child end
+function Frame:GetScrollChild() return self.scrollChild end
+function Frame:GetThumbTexture() return self.thumbTexture end
 function Frame:GetMinMaxValues() return unpack(self.minMax or { 0, 1 }) end
+function Frame:SetMaxLines(value) self.maxLines = value end
+function Frame:GetMaxLines() return self.maxLines end
+function Frame:SetFading(value) self.fading = value end
+function Frame:SetFadeDuration(value) self.fadeDuration = value end
+function Frame:SetTimeVisible(value) self.timeVisible = value end
+function Frame:SetSpacing(value) self.spacing = value end
+function Frame:SetShadowColor(...) self.shadowColor = { ... } end
+function Frame:EnableMouseWheel(value) self.mouseWheel = value end
+function Frame:ScrollUp() end
+function Frame:ScrollDown() end
+function Frame:GetFont()
+	local font = self.font or {}
+	return font[1], font[2], font[3]
+end
+function Frame:Clear() self.messages = {} end
+function Frame:AddMessage(text, r, g, b)
+	self.messages = self.messages or {}
+	self.messages[#self.messages + 1] = { text = text, r = r, g = g, b = b }
+end
 function Frame:SetStatusBarTexture(value) self.statusTexture = value end
 function Frame:SetStatusBarColor(...) self.statusColor = { ... } end
 function Frame:SetFocus() self.focused = true end
@@ -212,7 +247,7 @@ for _, name in ipairs({
 	"SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetTextInsets",
 	"SetHitRectInsets", "SetBlendMode", "SetAttribute", "StartMoving", "StopMovingOrSizing",
 	"SetShadowOffset", "SetScale", "SetTextHeight", "SetNonSpaceWrap",
-	"SetGradientAlpha", "RegisterForClicks",
+	"SetGradientAlpha", "RegisterForClicks", "SetClampRectInsets",
 }) do
 	Frame[name] = function() end
 end

@@ -336,3 +336,8 @@ L_SLASHCMD_HELP = {
     "|cff388bdb/pc|r — |cffffe02eначать отсчёт перед атакой.",
     "|cff388bdb/recap|r — |cffffe02eоткрыть последнюю причину смерти.",
 }
+-- Combat text (xCT port) Localization
+L_COMBATTEXT_MOVER = "Боевой текст"
+L_COMBATTEXT_TEST_ON = "Тест боевого текста: вкл"
+L_COMBATTEXT_TEST_OFF = "Тест боевого текста: выкл"
+L_COMBATTEXT_XCT_LOADED = "включён отдельный аддон xCT: встроенный боевой текст выключен"

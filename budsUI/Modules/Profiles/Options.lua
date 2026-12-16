@@ -11,7 +11,7 @@ end
 local ALLOWED_GROUPS = {
 	["ActionBar"] = true, ["Announcements"] = true, ["Aura"] = true,
 	["Automation"] = true, ["Bag"] = true, ["Blizzard"] = true,
-	["Chat"] = true, ["Cooldown"] = true, ["Error"] = true,
+	["Chat"] = true, ["Cooldown"] = true, ["CombatText"] = true, ["Error"] = true,
 	["Filger"] = true, ["General"] = true, ["InternalCooldowns"] = true, ["Loot"] = true,
 	["Minimap"] = true, ["Misc"] = true, ["MoverPositions"] = true,
 	["Nameplate"] = true, ["PowerBar"] = true, ["PulseCD"] = true,

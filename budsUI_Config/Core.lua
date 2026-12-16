@@ -40,6 +40,7 @@ local CATEGORY_ICONS = {
 	Aura = "Spell_Holy_PowerWordShield",
 	Chat = "INV_Letter_15",
 	Cooldown = "Spell_Nature_TimeStop",
+	CombatText = "Spell_Fire_Fireball02",
 	Error = "Ability_Creature_Cursed_01",
 	Filger = "Spell_Arcane_StudentOfMagic",
 	Loot = "INV_Box_01",
@@ -70,6 +71,7 @@ ns.PageFiles = ns.PageFiles or {
 	"Aura",
 	"Chat",
 	"Cooldown",
+	"CombatText",
 	"Error",
 	"Filger",
 	"Loot",
@@ -686,21 +688,44 @@ local function createFrame()
 
 	local navScroll = CreateFrame("ScrollFrame", FRAME_NAME .. "NavScroll", navPanel)
 	navScroll:SetPoint("TOPLEFT", 4, -30)
-	navScroll:SetPoint("BOTTOMRIGHT", -4, 4)
+	navScroll:SetPoint("BOTTOMRIGHT", -24, 4)
 	navScroll:EnableMouseWheel(true)
 
 	local navChild = CreateFrame("Frame", nil, navScroll)
 	navChild:SetPoint("TOPLEFT")
-	navChild:SetWidth(NAV_WIDTH - 8)
+	navChild:SetWidth(NAV_WIDTH - 28)
 	navChild:SetHeight(100)
 	navScroll:SetScrollChild(navChild)
 	frame.navScroll = navScroll
 
+	local navBar = CreateFrame("Slider", FRAME_NAME .. "NavScrollBar", navScroll, "UIPanelScrollBarTemplate")
+	navBar:SetPoint("TOPLEFT", navScroll, "TOPRIGHT", 4, -16)
+	navBar:SetPoint("BOTTOMLEFT", navScroll, "BOTTOMRIGHT", 4, 16)
+	navBar:SetValueStep(25)
+	frame.navBar = navBar
+
+	local function updateNavBar()
+		local maxScroll = (navChild:GetHeight() or 0) - (navScroll:GetHeight() or 0)
+		if maxScroll < 0 then maxScroll = 0 end
+		navBar:SetMinMaxValues(0, maxScroll)
+		if maxScroll <= 0 then
+			navBar:Hide()
+			navScroll:SetVerticalScroll(0)
+			navBar:SetValue(0)
+		else
+			navBar:Show()
+			local value = navScroll:GetVerticalScroll() or 0
+			if value < 0 then value = 0 elseif value > maxScroll then value = maxScroll end
+			navBar:SetValue(value)
+		end
+	end
+
 	navScroll:SetScript("OnMouseWheel", function(self, delta)
 		local current = self:GetVerticalScroll()
-		local maxScroll = max(0, navChild:GetHeight() - navScroll:GetHeight())
+		local maxScroll = max(0, navChild:GetHeight() - self:GetHeight())
 		local newScroll = min(maxScroll, max(0, current - delta * 25))
 		self:SetVerticalScroll(newScroll)
+		navBar:SetValue(newScroll)
 	end)
 
 	frame.navButtons = {}
@@ -708,7 +733,7 @@ local function createFrame()
 	for _, page in ipairs(ns.pages) do
 		local button = CreateFrame("Button", nil, navChild)
 		button:SetPoint("TOPLEFT", 2, y)
-		button:SetSize(NAV_WIDTH - 12, 18)
+		button:SetSize(NAV_WIDTH - 32, 18)
 
 		local icon = button:CreateTexture(nil, "ARTWORK")
 		icon:SetSize(14, 14)
@@ -756,6 +781,8 @@ local function createFrame()
 		y = y - 19
 	end
 	navChild:SetHeight(math.abs(y) + 10)
+	navScroll:UpdateScrollChildRect()
+	updateNavBar()
 
 	-- Right: page scroll + content ----
 	local rightPanel = CreateFrame("Frame", nil, frame)

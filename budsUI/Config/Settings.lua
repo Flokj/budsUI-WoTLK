@@ -148,6 +148,38 @@ C["Cooldown"] = {
 	["Threshold"] = 3,
 	["IgnoreWeakAuras"] = false,
 }
+-- Combat Text (xCT port) Options
+C["CombatText"] = {
+	["Enable"] = true,
+	["BlizzNumbers"] = false,
+	["DamageStyle"] = true,
+	["Damage"] = false,
+	["Healing"] = true,
+	["ShowHots"] = true,
+	["DamageColor"] = true,
+	["CritPrefix"] = "|cffFF0000*|r",
+	["CritPostfix"] = "|cffFF0000*|r",
+	["Icons"] = true,
+	["IconSize"] = 28,
+	["PetDamage"] = true,
+	["DotDamage"] = true,
+	["Threshold"] = 200,
+	["HealThreshold"] = 200,
+	["Font"] = "Fonts\\ARIALN.ttf",
+	["FontSize"] = 14,
+	["FontStyle"] = "OUTLINE",
+	["DamageFont"] = "Fonts\\ARIALN.ttf",
+	["DamageFontSize"] = 0,
+	["TimeVisible"] = 3,
+	["Scrollable"] = false,
+	["MaxLines"] = 64,
+	["Justify"] = "RIGHT",
+	["Width"] = 80,
+	["Height"] = 240,
+	["MergeAoeSpam"] = true,
+	["MergeAoeSpamTime"] = 3,
+	["StopVespam"] = false,
+}
 -- Error Options
 C["Error"] = {
 	["Black"] = true,

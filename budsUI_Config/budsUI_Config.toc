@@ -21,6 +21,7 @@ Pages\Blizzard.lua
 Pages\Aura.lua
 Pages\Chat.lua
 Pages\Cooldown.lua
+Pages\CombatText.lua
 Pages\Error.lua
 Pages\Filger.lua
 Pages\Loot.lua

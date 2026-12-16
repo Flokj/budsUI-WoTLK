@@ -293,3 +293,8 @@ L_SLASHCMD_HELP = {
     "|cff388bdb/tt|r - |cffffe02eWhisper target.",
     "|cff388bdb/pc|r - |cffffe02eBuilt in pull countdown timer.",
 }
+-- Combat text (xCT port) Localization
+L_COMBATTEXT_MOVER = "Combat text"
+L_COMBATTEXT_TEST_ON = "Combat text test: on"
+L_COMBATTEXT_TEST_OFF = "Combat text test: off"
+L_COMBATTEXT_XCT_LOADED = "standalone xCT addon is enabled: built-in combat text stays off"
