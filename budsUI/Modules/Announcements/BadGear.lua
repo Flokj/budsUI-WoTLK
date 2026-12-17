@@ -1,6 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Announcements.BadGear ~= true then return end
-
 local format = string.format
 local pairs = pairs
 local select = select
@@ -14,6 +12,7 @@ local PlaySound = PlaySound
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 frame:SetScript("OnEvent", function(self, event)
+	if C.Announcements.BadGear ~= true then return end
 	if event ~= "ZONE_CHANGED_NEW_AREA" or not IsInInstance() then return end
 	local item = {}
 	for i = 1, 17 do
@@ -29,3 +28,7 @@ frame:SetScript("OnEvent", function(self, event)
 		end
 	end
 end)
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Announcements", function() end)
+end

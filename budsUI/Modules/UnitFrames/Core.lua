@@ -101,7 +101,7 @@ function Module:SpawnUnit(def)
 
 	oUF:SetActiveStyle("budsUI_" .. def.style)
 
-	local frame = oUF:Spawn(def.unit, "budsUI_" .. def.key)
+	local frame = oUF:Spawn(def.unit, "budsUI_" .. def.key .. (self.nameSuffix or ""))
 	frame:SetSize(cfg.Width, Module.TotalHeight(cfg))
 
 	local point = def.point
@@ -129,13 +129,13 @@ function Module:SpawnBoss()
 	oUF:SetActiveStyle("budsUI_Boss")
 
 	local height = Module.TotalHeight(cfg)
-	local holder = CreateFrame("Frame", "budsUI_BossHolder", UIParent)
+	local holder = CreateFrame("Frame", "budsUI_BossHolder" .. (self.nameSuffix or ""), UIParent)
 	holder:SetSize(cfg.Width, height * MAX_BOSS_FRAMES + cfg.Spacing * (MAX_BOSS_FRAMES - 1))
 	K.CreateMover(holder, "BossFrames", "Boss Frames", { "BOTTOMRIGHT", UIParent, "RIGHT", -50, -200 }, holder:GetWidth(), holder:GetHeight())
 
 	self.Boss = {}
 	for i = 1, MAX_BOSS_FRAMES do
-		local frame = oUF:Spawn("boss" .. i, "budsUI_Boss" .. i)
+		local frame = oUF:Spawn("boss" .. i, "budsUI_Boss" .. i .. (self.nameSuffix or ""))
 		frame:SetSize(cfg.Width, height)
 		if i == 1 then
 			frame:SetPoint("TOPRIGHT", holder)
@@ -179,7 +179,7 @@ function Module:SpawnParty()
 	end
 
 	local partySpacing = useRaid and Module.GAP or (cfg.Castbar and 36 or 24)
-	local header = oUF:SpawnHeader("budsUI_Party", nil, nil,
+	local header = oUF:SpawnHeader("budsUI_Party" .. (self.nameSuffix or ""), nil, nil,
 		"showPlayer", cfg.ShowPlayer ~= false,
 		"showSolo", cfg.ShowSolo,
 		"showParty", true,
@@ -256,7 +256,7 @@ function Module:SpawnRaid()
 
 	local sortDir = cfg.SortDirection == "DESC" and "DESC" or "ASC"
 
-	local header = oUF:SpawnHeader("budsUI_Raid", nil, nil,
+	local header = oUF:SpawnHeader("budsUI_Raid" .. (self.nameSuffix or ""), nil, nil,
 		"showPlayer", true,
 		"showParty", true,
 		"showRaid", true,
@@ -334,30 +334,123 @@ function Module:UpdateRaidGroupLabels()
 	end
 end
 
--- Lifecycle (after SavedVariables and the active profile are loaded)
-function Module:Init()
-	if not C.Unitframe.Enable then
-		return
+-- Live config: full rebuild out of combat (secure headers cannot be rebuilt in combat).
+function Module:DisposeFrame(frame, depth)
+	if not frame then return end
+	depth = depth or 0
+	if frame.Disable then pcall(frame.Disable, frame) end
+	frame:UnregisterAllEvents()
+	frame:SetScript("OnEvent", nil)
+	frame:SetScript("OnUpdate", nil)
+	frame:SetScript("OnShow", nil)
+	local cast = frame.Castbar
+	if cast then
+		cast:UnregisterAllEvents()
+		cast:SetScript("OnUpdate", nil)
+		cast:SetScript("OnEvent", nil)
+		cast:Hide()
+		if cast.Holder then
+			cast.Holder:UnregisterAllEvents()
+			cast.Holder:SetScript("OnUpdate", nil)
+			cast.Holder:SetScript("OnEvent", nil)
+			cast.Holder:Hide()
+		end
 	end
-	if not oUF then
-		return
+	if frame.ClassPowerHolder then
+		frame.ClassPowerHolder:SetScript("OnSizeChanged", nil)
+		frame.ClassPowerHolder:Hide()
+	end
+	if frame.Runes and frame.Runes ~= frame.ClassPowerHolder then
+		frame.Runes:SetScript("OnSizeChanged", nil)
+		frame.Runes:Hide()
+	end
+	frame:Hide()
+	frame.budsUI_Mover = nil
+	if depth < 4 then
+		if frame.GetChildren then
+			local kids = { frame:GetChildren() }
+			for i = 1, #kids do
+				local child = kids[i]
+				if child and child ~= frame then
+					self:DisposeFrame(child, depth + 1)
+				end
+			end
+		end
+		if frame.EnumerateChildren then
+			for child in frame:EnumerateChildren() do
+				if child and child ~= frame then
+					self:DisposeFrame(child, depth + 1)
+				end
+			end
+		end
+	end
+end
+
+function Module:Teardown()
+	if self.testMode and self.ExitConfigMode then
+		self:ExitConfigMode()
+	end
+	if Module.ResetProcs then
+		Module.ResetProcs()
+	end
+	if Module.HealPrediction and Module.HealPrediction.ResetBars then
+		Module.HealPrediction.ResetBars()
+	end
+	if Module.ResetSpecIcon then
+		Module.ResetSpecIcon()
+	end
+	if self.ResetTestPreviews then
+		self:ResetTestPreviews()
 	end
 
+	local names = { "Player", "Target", "TargetOfTarget", "Pet", "Focus", "FocusTarget" }
+	for i = 1, #names do
+		local key = names[i]
+		local frame = self.frames[key]
+		if frame then
+			self:DisposeFrame(frame)
+		end
+		self.frames[key] = nil
+		self[key] = nil
+	end
+	for key, frame in pairs(self.frames) do
+		self:DisposeFrame(frame)
+		self[key] = nil
+	end
+	wipe(self.frames)
+
+	if self.Boss then
+		for i = 1, #self.Boss do
+			self:DisposeFrame(self.Boss[i])
+		end
+		self.Boss = nil
+	end
+	if self.BossHolder then
+		self:DisposeFrame(self.BossHolder)
+		self.BossHolder = nil
+	end
+	local unreg = _G.UnregisterStateDriver
+	for _, key in ipairs({ "Party", "Raid" }) do
+		local header = self[key]
+		if header then
+			if unreg then pcall(unreg, header, "visibility") end
+			self:DisposeFrame(header)
+			self[key] = nil
+		end
+	end
+	self.raidGroupLabels = nil
+	self:UnregisterEvent("RAID_ROSTER_UPDATE", "UpdateRaidGroupLabels")
+	self:UnregisterEvent("PARTY_MEMBERS_CHANGED", "UpdateRaidGroupLabels")
+	self:UnregisterEvent("PLAYER_ENTERING_WORLD", "UpdateRaidGroupLabels")
+	wipe(self.all)
+end
+
+function Module:BuildFrames()
 	if Module.ApplyUnitColors then
 		Module.ApplyUnitColors()
 	end
-
-	for name, style in pairs(Module.Styles) do
-		oUF:RegisterStyle("budsUI_" .. name, style)
-	end
-
-	-- Our frames replace Blizzard's (Init only runs with C.Unitframe.Enable),
-	-- so always hand the units to oUF: no toggle, no overlap.
-	for _, def in ipairs(Module.UnitDefs) do
-		oUF:DisableBlizzard(def.unit)
-	end
-	oUF:DisableBlizzard("party")
-	oUF:DisableBlizzard("boss")
+	self.generation = (self.generation or 0) + 1
+	self.nameSuffix = self.generation > 1 and tostring(self.generation) or ""
 
 	for _, def in ipairs(Module.UnitDefs) do
 		self:SpawnUnit(def)
@@ -367,7 +460,105 @@ function Module:Init()
 	self:SpawnParty()
 	self:SpawnRaid()
 
+	if Module.RebuildProcs then
+		Module.RebuildProcs()
+	end
 	K.RefreshBorderColors()
+end
+
+-- Lifecycle (after SavedVariables and the active profile are loaded)
+function Module:Init()
+	if not C.Unitframe.Enable then
+		return
+	end
+	if not oUF then
+		return
+	end
+
+	if not self.stylesRegistered then
+		self.stylesRegistered = true
+		for name, style in pairs(Module.Styles) do
+			oUF:RegisterStyle("budsUI_" .. name, style)
+		end
+		if oUF.RegisterInitCallback then
+			-- New frames are created already visible, so OnShow never fires after a rebuild.
+			oUF:RegisterInitCallback(function(object)
+				if object.UpdateAllElements then
+					object:UpdateAllElements("budsUI_Spawn")
+				end
+			end)
+		end
+		-- Our frames replace Blizzard's (Init only runs with C.Unitframe.Enable),
+		-- so always hand the units to oUF: no toggle, no overlap.
+		for _, def in ipairs(Module.UnitDefs) do
+			oUF:DisableBlizzard(def.unit)
+		end
+		oUF:DisableBlizzard("party")
+		oUF:DisableBlizzard("boss")
+
+		if K.OnConfigChange then
+			K.OnConfigChange("Unitframe", function(group, option)
+				if option == "Enable" then
+					return false
+				end
+				Module:QueueConfigApply()
+				return true
+			end)
+		end
+	end
+
+	self:BuildFrames()
+end
+
+function Module:QueueConfigApply()
+	if not C.Unitframe.Enable or not self.stylesRegistered then
+		return
+	end
+	if K.ScheduleConfigApply then
+		K.ScheduleConfigApply("UnitFramesRebuild", 0.15, function()
+			Module:ApplyConfig()
+		end)
+	else
+		self:ApplyConfig()
+	end
+end
+
+function Module:OnRegenEnabled()
+	if self.pendingRebuild and not InCombatLockdown() then
+		self.pendingRebuild = nil
+		self:UnregisterEvent("PLAYER_REGEN_ENABLED", "OnRegenEnabled")
+		self:Rebuild()
+	end
+end
+
+function Module:ApplyConfig()
+	if not C.Unitframe.Enable or not self.stylesRegistered then
+		return
+	end
+	if InCombatLockdown() then
+		self.pendingRebuild = true
+		self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnRegenEnabled")
+		return
+	end
+	self.pendingRebuild = nil
+	self:Rebuild()
+end
+
+function Module:Rebuild()
+	if InCombatLockdown() then
+		self.pendingRebuild = true
+		self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnRegenEnabled")
+		return
+	end
+	local wasTest = self.testMode
+	self:Teardown()
+	self:BuildFrames()
+	if Module.HealPrediction and Module.HealPrediction.ApplyConfig then
+		Module.HealPrediction.ApplyConfig()
+	end
+	if wasTest and self.EnterConfigMode then
+		self:EnterConfigMode()
+	end
 end
 
 -- Test / preview mode (out of combat): force real single frames on with player data.

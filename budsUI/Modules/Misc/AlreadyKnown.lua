@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.AlreadyKnown ~= true then return end
 
 local _G = _G
 local match = string.match
@@ -40,6 +39,7 @@ do
 	end
 
 	function IsAlreadyKnown (itemLink)
+		if C.Misc.AlreadyKnown ~= true then return end
 		if ( not itemLink ) then
 			return
 		end
@@ -101,6 +101,7 @@ end
 
 -- merchant frame
 local function MerchantFrame_UpdateMerchantInfo()
+	if C.Misc.AlreadyKnown ~= true then return end
 	ResetScanBudget()
 	local numItems = GetMerchantNumItems()
 
@@ -130,6 +131,7 @@ end
 hooksecurefunc("MerchantFrame_UpdateMerchantInfo", MerchantFrame_UpdateMerchantInfo)
 
 local function MerchantFrame_UpdateBuybackInfo ()
+	if C.Misc.AlreadyKnown ~= true then return end
 	local numItems = GetNumBuybackItems()
 
 	for index = 1, BUYBACK_ITEMS_PER_PAGE do
@@ -155,6 +157,7 @@ hooksecurefunc("MerchantFrame_UpdateBuybackInfo", MerchantFrame_UpdateBuybackInf
 -- guild bank frame
 
 local function GuildBankFrame_Update ()
+	if C.Misc.AlreadyKnown ~= true then return end
 	if ( GuildBankFrame.mode ~= "bank" ) then
 		return
 	end
@@ -189,6 +192,7 @@ end
 -- auction frame
 
 local function AuctionFrameBrowse_Update()
+	if C.Misc.AlreadyKnown ~= true then return end
 	ResetScanBudget()
 	local numItems = GetNumAuctionItems("list")
 	local offset = FauxScrollFrame_GetOffset(BrowseScrollFrame)
@@ -216,6 +220,7 @@ local function AuctionFrameBrowse_Update()
 end
 
 local function AuctionFrameBid_Update ()
+	if C.Misc.AlreadyKnown ~= true then return end
 	local numItems = GetNumAuctionItems("bidder")
 	local offset = FauxScrollFrame_GetOffset(BidScrollFrame)
 
@@ -238,6 +243,7 @@ local function AuctionFrameBid_Update ()
 end
 
 local function AuctionFrameAuctions_Update ()
+	if C.Misc.AlreadyKnown ~= true then return end
 	local numItems = GetNumAuctionItems("owner")
 	local offset = FauxScrollFrame_GetOffset(AuctionsScrollFrame)
 
@@ -300,6 +306,27 @@ if ( not (isBlizzard_GuildBankUILoaded and isBlizzard_AuctionUILoaded) ) then
 
 	tooltip:SetScript("OnEvent", OnEvent)
 	tooltip:RegisterEvent("ADDON_LOADED")
+end
+
+function K.AlreadyKnown_Apply()
+	if C.Misc.AlreadyKnown == true then
+		if MerchantFrame and MerchantFrame:IsShown() and MerchantFrame_Update then pcall(MerchantFrame_Update) end
+		if GuildBankFrame and GuildBankFrame:IsShown() and GuildBankFrame_Update then pcall(GuildBankFrame_Update) end
+		if AuctionFrame and AuctionFrame:IsShown() then
+			if AuctionFrameBrowse_Update then pcall(AuctionFrameBrowse_Update) end
+			if AuctionFrameBid_Update then pcall(AuctionFrameBid_Update) end
+			if AuctionFrameAuctions_Update then pcall(AuctionFrameAuctions_Update) end
+		end
+	else
+		for i = 1, MERCHANT_ITEMS_PER_PAGE or 10 do
+			local b = _G["MerchantItem"..i.."ItemButton"]
+			if b then SetItemButtonTextureVertexColor(b, 1, 1, 1) end
+		end
+		for i = 1, BUYBACK_ITEMS_PER_PAGE or 2 do
+			local b = _G["MerchantItem"..i.."ItemButton"]
+			if b then SetItemButtonTextureVertexColor(b, 1, 1, 1) end
+		end
+	end
 end
 end
 

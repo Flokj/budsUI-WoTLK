@@ -313,7 +313,12 @@ local function updatePlayerBlock()
 		playerBlock.mover:SetSize(width, size)
 	end
 	for i = 1, #playerBlock do
-		playerBlock[i]:SetSize(size, size)
+		local icon = playerBlock[i]
+		icon:SetSize(size, size)
+		if icon.glow then
+			icon.glow:SetSize(size * GLOW_SCALE, size * GLOW_SCALE)
+		end
+		placeIcon(playerBlock, icon, i)
 	end
 	if playerBlock.mover and playerBlock.mover:IsShown() then
 		fillTest(playerBlock)
@@ -333,7 +338,11 @@ local function createPlayerBlock()
 	local slots = getSlotCount(cfg)
 	local width = size * slots + spacing * (slots - 1)
 
-	local container = CreateFrame("Frame", "budsUI_PlayerProcICD", UIParent)
+	local container = _G.budsUI_PlayerProcICD
+	if not container then
+		container = CreateFrame("Frame", "budsUI_PlayerProcICD", UIParent)
+	end
+	container:SetScript("OnUpdate", nil)
 	container.unit = "player"
 	container.kind = "player"
 	container.growth = "RIGHT"
@@ -344,24 +353,39 @@ local function createPlayerBlock()
 	container.spacing = spacing
 	container.enabled = cfg and cfg.Enable and cfg.Player and cfg.PlayerDetached
 	container:SetSize(width, size)
+	container:Show()
 
 	local defPoint = (C.Position and C.Position.PlayerProcICD) or { "BOTTOM", UIParent, "BOTTOM", 0, 192 }
 	container:SetPoint(unpack(defPoint))
 	local mover = K.CreateMover(container, "PlayerProcICD", "Player Procs", defPoint, width, size)
 	container.mover = mover
 
-	if mover then
+	if mover and not mover.__procsHooked then
+		mover.__procsHooked = true
 		mover:HookScript("OnShow", function()
-			updatePlayerBlock()
-			fillTest(container)
+			if playerBlock then
+				updatePlayerBlock()
+				fillTest(playerBlock)
+			end
 		end)
 		mover:HookScript("OnHide", function()
-			updatePlayerBlock()
-			refresh(container)
+			if playerBlock then
+				updatePlayerBlock()
+				refresh(playerBlock)
+			end
 		end)
 	end
 
-	containers[#containers + 1] = container
+	local found = false
+	for i = 1, #containers do
+		if containers[i] == container then
+			found = true
+			break
+		end
+	end
+	if not found then
+		containers[#containers + 1] = container
+	end
 	playerBlock = container
 	updatePlayerBlock()
 	return container
@@ -395,6 +419,7 @@ function Module.Build.Procs(self, unit)
 	container:SetSize(size * 4 + spacing * 3, size)
 
 	local anchorTo = self.__stackUp or self
+	container.anchorTo = anchorTo
 	if unit == "target" then
 		container:SetPoint("BOTTOMRIGHT", anchorTo, "TOPRIGHT", cfg.TargetOffsetX or 0, cfg.TargetOffsetY or 4)
 	elseif unit == "focus" then
@@ -411,6 +436,26 @@ function Module.Build.Procs(self, unit)
 
 	refresh(container)
 	return container
+end
+
+function Module.ResetProcs()
+	for i = 1, #containers do
+		local c = containers[i]
+		c:SetScript("OnUpdate", nil)
+		c:Hide()
+	end
+	wipe(containers)
+	wipe(testKeys)
+	if Module.frames then
+		for _, frame in pairs(Module.frames) do
+			frame.Procs = nil
+		end
+	end
+	playerBlock = nil
+end
+
+function Module.RebuildProcs()
+	createPlayerBlock()
 end
 
 local driver = CreateFrame("Frame")
@@ -455,3 +500,110 @@ driver:SetScript("OnEvent", function(self, event, unit)
 		end
 	end
 end)
+
+local function hideProcContainer(c)
+	c.enabled = false
+	c:SetScript("OnUpdate", nil)
+	hideFrom(c, 0)
+end
+
+local function removeProcContainer(c)
+	hideProcContainer(c)
+	c:Hide()
+	for i = 1, #containers do
+		if containers[i] == c then
+			table.remove(containers, i)
+			break
+		end
+	end
+end
+
+local function ensureAttachedContainer(unitKey, unit, want)
+	local frames = Module.frames
+	local frame = frames and frames[unitKey]
+	if not frame then return nil end
+	local existing = frame.Procs
+	if want then
+		if not existing then
+			return Module.Build.Procs(frame, unit)
+		end
+		return existing
+	elseif existing then
+		removeProcContainer(existing)
+		frame.Procs = nil
+	end
+end
+
+function Module.ApplyProcsOptions()
+	local cfg = C.InternalCooldowns
+	if not cfg then return end
+	local enabled = cfg.Enable == true
+	if enabled and K.RefreshInternalCooldownGear then
+		K.RefreshInternalCooldownGear()
+	end
+
+	local wantBlock = enabled and cfg.Player and cfg.PlayerDetached
+	if wantBlock then
+		if not playerBlock then
+			createPlayerBlock()
+		else
+			updatePlayerBlock()
+		end
+	elseif playerBlock then
+		hideProcContainer(playerBlock)
+	end
+
+	local wantPlayerAttached = enabled and cfg.Player and not cfg.PlayerDetached
+	local wantTarget = enabled and cfg.Target
+	local wantFocus = enabled and cfg.Focus
+	ensureAttachedContainer("Player", "player", wantPlayerAttached)
+	ensureAttachedContainer("Target", "target", wantTarget)
+	ensureAttachedContainer("Focus", "focus", wantFocus)
+
+	local size = cfg.Size or 22
+	local spacing = cfg.Spacing or 2
+	for i = 1, #containers do
+		local c = containers[i]
+		if c ~= playerBlock then
+			c.size = size
+			c.spacing = spacing
+			c:SetSize(size * 4 + spacing * 3, size)
+			for j = 1, #c do
+				local icon = c[j]
+				icon:SetSize(size, size)
+				if icon.glow then
+					icon.glow:SetSize(size * GLOW_SCALE, size * GLOW_SCALE)
+				end
+				placeIcon(c, icon, j)
+			end
+			if c.unit == "target" and c.anchorTo then
+				c:ClearAllPoints()
+				c:SetPoint("BOTTOMRIGHT", c.anchorTo, "TOPRIGHT", cfg.TargetOffsetX or 0, cfg.TargetOffsetY or 4)
+			end
+			c.enabled = enabled
+			refresh(c)
+		end
+	end
+
+	local r, g, b = unpack(cfg.ActiveColor or { 0.2, 1, 0.2 })
+	for i = 1, #containers do
+		local c = containers[i]
+		for j = 1, #c do
+			local icon = c[j]
+			if icon.active then
+				if icon.SetBackdropBorderColor then
+					icon:SetBackdropBorderColor(r, g, b)
+				end
+				if icon.glow then
+					icon.glow:SetVertexColor(r, g, b)
+				end
+			end
+		end
+	end
+end
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("InternalCooldowns", function()
+		Module.ApplyProcsOptions()
+	end)
+end

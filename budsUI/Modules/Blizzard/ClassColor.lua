@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Blizzard.ClassColor ~= true then return end
 
 local format = string.format
 local gsub = string.gsub
@@ -113,6 +112,7 @@ local WHITE = {r = 1, g = 1, b = 1}
 local FRIENDS_LEVEL_TEMPLATE = FRIENDS_LEVEL_TEMPLATE:gsub("%%d", "%%s")
 FRIENDS_LEVEL_TEMPLATE = FRIENDS_LEVEL_TEMPLATE:gsub("%$d", "%$s") -- "%2$s %1$d-?? ??????"
 hooksecurefunc(FriendsFrameFriendsScrollFrame, "buttonFunc", function(button, index, fristButton)
+	if C.Blizzard.ClassColor ~= true then return end
 	local height
 	local nameText
 	local infoText
@@ -149,6 +149,7 @@ hooksecurefunc(FriendsFrameFriendsScrollFrame, "buttonFunc", function(button, in
 end)
 
 hooksecurefunc("GuildStatus_Update", function()
+	if C.Blizzard.ClassColor ~= true then return end
 	local playerArea = GetRealZoneText()
 
 	if (FriendsFrame.playerStatusFrame) then
@@ -192,6 +193,7 @@ hooksecurefunc("GuildStatus_Update", function()
 end)
 
 hooksecurefunc("WhoList_Update", function()
+	if C.Blizzard.ClassColor ~= true then return end
 	local whoIndex
 	local whoOffset = FauxScrollFrame_GetOffset(WhoListScrollFrame)
 
@@ -226,6 +228,7 @@ hooksecurefunc("WhoList_Update", function()
 end)
 
 hooksecurefunc("LFRBrowseFrameListButton_SetData", function(button, index)
+	if C.Blizzard.ClassColor ~= true then return end
 	local name, level, areaName, className, comment, partyMembers, status, class, encountersTotal, encountersComplete, isLeader, isTank, isHealer, isDamage = SearchLFGGetResults(index)
 
 	local c = class and classColors[class]
@@ -239,6 +242,7 @@ hooksecurefunc("LFRBrowseFrameListButton_SetData", function(button, index)
 end)
 
 hooksecurefunc("WorldStateScoreFrame_Update", function()
+	if C.Blizzard.ClassColor ~= true then return end
 	local inArena = IsActiveBattlefieldArena()
 	for i = 1, MAX_WORLDSTATE_SCORE_BUTTONS do
 		local index = FauxScrollFrame_GetOffset(WorldStateScoreScrollFrame) + i
@@ -275,6 +279,19 @@ hooksecurefunc("WorldStateScoreFrame_Update", function()
 		end
 	end
 end)
+
+local function RefreshClassColorLists()
+	if FriendsFrame and FriendsFrame:IsShown() and FriendsFrame_Update then pcall(FriendsFrame_Update) end
+	if GuildStatus_Update and GuildListScrollFrame and GuildListScrollFrame:IsShown() then pcall(GuildStatus_Update) end
+	if WhoList_Update and WhoListFrame and WhoListFrame:IsShown() then pcall(WhoList_Update) end
+	if WorldStateScoreFrame and WorldStateScoreFrame:IsShown() and WorldStateScoreFrame_Update then pcall(WorldStateScoreFrame_Update) end
+end
+K.ClassColor_Apply = RefreshClassColorLists
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Blizzard", function()
+		if K.ClassColor_Apply then K.ClassColor_Apply() end
+	end, { options = { ClassColor = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

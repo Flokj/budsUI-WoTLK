@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Announcements.PullCountdown ~= true then return end
 
 local format = string.format
 local tostring, tonumber = tostring, tonumber
@@ -23,6 +22,10 @@ local function reset()
 end
 
 local function pull(self, elapsed)
+	if C.Announcements.PullCountdown ~= true then
+		reset()
+		return
+	end
 	if not firstdone then
 		local tname = UnitName("target")
 		if tname then
@@ -48,6 +51,7 @@ local function pull(self, elapsed)
 end
 
 function frame.Pull(timer)
+	if C.Announcements.PullCountdown ~= true then return end
 	delay = timer or 3
 	if timerframe:GetScript("OnUpdate") then
 		reset()

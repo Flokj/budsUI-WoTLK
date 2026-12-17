@@ -1,11 +1,11 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.ScreenShot ~= true then return end
 
 local CreateFrame = CreateFrame
 
 local function OnEvent(self, event, ...)
+	if C.Automation.ScreenShot ~= true then return end
 	K.Delay(1, function() Screenshot() end)
 end
 

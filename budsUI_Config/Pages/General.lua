@@ -20,10 +20,10 @@ ns.RegisterPage({
 		{ header = "General" },
 		{
 			description = "UI scale, fonts and client tweaks. " ..
-				"Scale changes need a UI reload (APPLY button below).",
+				"UI scale, Blizzard font replacement and chat bubble backdrop need a UI reload; other options apply live.",
 		},
 		T("General", "AutoScale", L_GUI_GENERAL_AUTOSCALE or "Auto UI Scale", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Automatic UI scale based on screen resolution.",
 		}),
 		T("General", "UIScale", L_GUI_GENERAL_UISCALE or "UI Scale", {
@@ -45,7 +45,7 @@ ns.RegisterPage({
 			type = "number", min = 8, max = 32, step = 1,
 		}),
 		T("General", "BubbleBackdrop", L_GUI_GENERAL_CHATBUBBLE_NOBACKDROP or "Chat bubble backdrop", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Remove the chat bubble backdrop.",
 		}),
 		T("General", "WelcomeMessage", L_GUI_GENERAL_WELCOME_MESSAGE or "Welcome message", {

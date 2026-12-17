@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.Resurrection ~= true then return end
 
 local tostring = tostring
 local CreateFrame = CreateFrame
@@ -35,6 +34,7 @@ local function shouldRelease()
 end
 
 local function tryRelease()
+	if C.Automation.Resurrection ~= true then return end
 	if shouldRelease() then
 		StaticPopupDialogs.DEATH.OnAccept()
 	end

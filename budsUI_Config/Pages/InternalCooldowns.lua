@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/InternalCooldowns.lua
+﻿-- budsUI_Config :: Pages/InternalCooldowns.lua
 
 local _, ns = ...
 
@@ -29,7 +29,7 @@ ns.RegisterPage({
 	schema = {
 		{ header = L_GUI_ICD or "Internal Cooldowns" },
 		T("Enable", L_GUI_ICD_ENABLE or "Enable", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Track internal cooldowns of trinket procs, enchants and talents.",
 		}),
 		T("HideReady", L_GUI_ICD_HIDE_READY or "Only while on cooldown", {
@@ -50,11 +50,11 @@ ns.RegisterPage({
 
 		{ header = L_GUI_ICD_UNITS or "Units" },
 		T("Player", L_GUI_ICD_PLAYER or "Player icons", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			enabledBy = "InternalCooldowns.Enable",
 		}),
 		T("PlayerDetached", L_GUI_ICD_PLAYER_DETACHED or "Player icons separately", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			enabledBy = "InternalCooldowns.Player",
 			desc = "Movable separate block above action bars (move via /moveui).",
 		}),
@@ -63,11 +63,11 @@ ns.RegisterPage({
 			enabledBy = "InternalCooldowns.PlayerDetached",
 		}),
 		T("Target", L_GUI_ICD_TARGET or "Target icons", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			enabledBy = "InternalCooldowns.Enable",
 		}),
 		T("Focus", L_GUI_ICD_FOCUS or "Focus icons", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			enabledBy = "InternalCooldowns.Enable",
 		}),
 		T("Size", L_GUI_ICD_SIZE or "Target/Focus icon size", {

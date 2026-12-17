@@ -104,6 +104,13 @@ local function HideAllPreviews()
 	end
 end
 
+function Module:ResetTestPreviews()
+	HideAllPreviews()
+	for key in pairs(previewCache) do
+		previewCache[key] = nil
+	end
+end
+
 local function ShowPreviews(header, style, unitPrefix, extra)
 	if not header or not extra or extra <= 0 then
 		return
@@ -123,7 +130,7 @@ local function ShowPreviews(header, style, unitPrefix, extra)
 		previewCache[style] = list
 		oUF:SetActiveStyle("budsUI_" .. style)
 		for i = 1, extra do
-			local f = oUF:Spawn(unitPrefix .. i, "budsUI_" .. style .. "Preview" .. i)
+			local f = oUF:Spawn(unitPrefix .. i, "budsUI_" .. style .. "Preview" .. i .. (Module.nameSuffix or ""))
 			f:SetSize(w, h)
 			f:Hide()
 			list[i] = f

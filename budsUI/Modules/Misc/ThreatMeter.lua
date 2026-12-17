@@ -15,11 +15,15 @@ local GetTime = GetTime
 local PET_COLOR = { r = 0, g = 0.7, b = 0 }
 
 local function Threat_Init()
-	local width = C.ThreatMeter.Width
-	local height = C.ThreatMeter.Height
-	local spacing = C.ThreatMeter.Spacing
-	local maxBars = C.ThreatMeter.MaxBars
-	local fontSize = C.ThreatMeter.FontSize
+	local width, height, spacing, maxBars, fontSize
+	local function ReadThreatConfig()
+		width = C.ThreatMeter.Width or 220
+		height = C.ThreatMeter.Height or 14
+		spacing = C.ThreatMeter.Spacing or 2
+		maxBars = C.ThreatMeter.MaxBars or 5
+		fontSize = C.ThreatMeter.FontSize or 12
+	end
+	ReadThreatConfig()
 
 	-- ===== HOLDER (anchored to the budsUI mover) =====
 
@@ -196,6 +200,21 @@ local function Threat_Init()
 		UpdateBars()
 	end
 
+	function K.ThreatMeter_ApplyConfig()
+		ReadThreatConfig()
+		holder:SetSize(width, (height + spacing) * maxBars)
+		if holder.budsUI_Mover then
+			holder.budsUI_Mover:SetSize(width, (height + spacing) * maxBars)
+		end
+		for i, bar in pairs(bars) do
+			bar:SetSize(width, height)
+			bar:ClearAllPoints()
+			bar:SetPoint("TOP", holder, "TOP", 0, -(height + spacing) * (i - 1))
+			bar.left:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
+			bar.right:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
+		end
+	end
+
 	-- ===== EVENTS =====
 
 	local addon = CreateFrame("Frame")
@@ -234,6 +253,12 @@ local function Threat_Init()
 		wipe(barList)
 	end
 	SLASH_BUDS_THREAT1 = "/bthreat"
+
+	if K.RegisterConfigLive then
+		K.RegisterConfigLive("ThreatMeter", function()
+			if K.ThreatMeter_ApplyConfig then K.ThreatMeter_ApplyConfig() end
+		end, { reload = { Enable = true } })
+	end
 end
 
 local loader = CreateFrame("Frame")

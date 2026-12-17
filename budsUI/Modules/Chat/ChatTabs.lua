@@ -8,21 +8,16 @@ local _G = _G
 local CreateFrame = CreateFrame
 
 -- Based on Fane(by Haste)
-if C.Chat.TabsMouseover == true then
-	CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA = 0
-	CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA = 0
-	CHAT_FRAME_TAB_ALERTING_NOMOUSE_ALPHA = 1
-	CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA = 1
-	CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA = 1
-	CHAT_FRAME_TAB_ALERTING_MOUSEOVER_ALPHA = 1
-else
-	CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA = 1
-	CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA = 1
+local function ApplyTabAlphas()
+	local none = C.Chat.TabsMouseover == true and 0 or 1
+	CHAT_FRAME_TAB_SELECTED_NOMOUSE_ALPHA = none
+	CHAT_FRAME_TAB_NORMAL_NOMOUSE_ALPHA = none
 	CHAT_FRAME_TAB_ALERTING_NOMOUSE_ALPHA = 1
 	CHAT_FRAME_TAB_SELECTED_MOUSEOVER_ALPHA = 1
 	CHAT_FRAME_TAB_NORMAL_MOUSEOVER_ALPHA = 1
 	CHAT_FRAME_TAB_ALERTING_MOUSEOVER_ALPHA = 1
 end
+ApplyTabAlphas()
 
 local Fane = CreateFrame("Frame")
 
@@ -97,6 +92,17 @@ hooksecurefunc("FCFTab_UpdateColors", faneifyTab)
 
 for i = 1, NUM_CHAT_WINDOWS do
 	faneifyTab(_G["ChatFrame"..i.."Tab"])
+end
+
+function K.ChatApplyTabs()
+	ApplyTabAlphas()
+	for i = 1, NUM_CHAT_WINDOWS do
+		local tab = _G["ChatFrame"..i.."Tab"]
+		if tab then faneifyTab(tab) end
+		if FCFTab_UpdateAlpha and _G["ChatFrame"..i] then
+			FCFTab_UpdateAlpha(_G["ChatFrame"..i])
+		end
+	end
 end
 
 -- T11: Explicit OnEvent dispatch script required for method-as-handler pattern

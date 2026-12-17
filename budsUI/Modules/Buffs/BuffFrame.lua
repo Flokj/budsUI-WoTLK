@@ -184,8 +184,12 @@ function groupPrototype:CreateAura()
 	panel:SetFrameLevel(button:GetFrameLevel() - 1)
 	panel:SetFrameStrata(button:GetFrameStrata())
 
-	if C.Aura.ClassColorBorder == true and panel.backdrop then
-		panel.backdrop:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+	if panel.backdrop then
+		if C.Aura.ClassColorBorder == true then
+			panel.backdrop:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+		else
+			panel.backdrop:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+		end
 	end
 
 	if not panel.shadow and panel.CreateBlizzShadow then
@@ -263,10 +267,14 @@ function groupPrototype:UpdateAuras()
 			local texture = GetTempEnchantSpellIcon(enchant.slot) or GetInventoryItemTexture("player", enchant.slot) or "Interface\\Icons\\Inv_misc_questionmark"
 			button.icon:SetTexture(texture)
 
-			if C.Aura.ClassColorBorder == true and button.panel then
+			if button.panel then
 				local bFrame = button.panel.backdrop or button.panel
 				if bFrame and bFrame.SetBackdropBorderColor then
-					bFrame:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+					if C.Aura.ClassColorBorder == true then
+						bFrame:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+					else
+						bFrame:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+					end
 				end
 			end
 
@@ -329,10 +337,14 @@ function groupPrototype:UpdateAuras()
 				bFrame:SetBackdropBorderColor(unpack(color))
 			end
 		else
-			if C.Aura.ClassColorBorder == true and button.panel then
+			if button.panel then
 				local bFrame = button.panel.backdrop or button.panel
 				if bFrame and bFrame.SetBackdropBorderColor then
-					bFrame:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+					if C.Aura.ClassColorBorder == true then
+						bFrame:SetBackdropBorderColor(K.Color.r, K.Color.g, K.Color.b)
+					else
+						bFrame:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+					end
 				end
 			end
 		end
@@ -445,9 +457,46 @@ function main:OnInitialize()
 
 	buffs:SetPoint("TOPRIGHT", BuffsAnchor, "TOPRIGHT", 0, 0)
 	debuffs:SetPoint("TOPRIGHT", buffs, "BOTTOMRIGHT", 0, -60)
+	self.buffs = buffs
+	self.debuffs = debuffs
 end
 
 main:OnInitialize()
+
+local function ApplyAuraConfig()
+	local newSize = C.Aura.BuffSize or 36
+	local sizeChanged = newSize ~= SIZE
+	SIZE = newSize
+	if sizeChanged then
+		BuffsAnchor:SetSize((IN_ROW * SIZE) + ((IN_ROW - 1) * SPACING_X), (SIZE * 2) + SPACING_Y)
+		local list = { main.buffs, main.debuffs }
+		for _, group in ipairs(list) do
+			if group then
+				group:SetWidth((IN_ROW * SIZE) + ((IN_ROW - 1) * SPACING_Y))
+				for j = 1, #group do
+					local button = group[j]
+					button:SetSize(SIZE, SIZE)
+					if button.panel then
+						button.panel:SetSize(SIZE, SIZE)
+					end
+				end
+			end
+		end
+	end
+	local list = { main.buffs, main.debuffs }
+	for _, group in ipairs(list) do
+		if group and group.unit then
+			group:UpdateAuras()
+		end
+	end
+end
+K.BuffFrame_ApplyConfig = ApplyAuraConfig
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Aura", function()
+		if K.BuffFrame_ApplyConfig then K.BuffFrame_ApplyConfig() end
+	end, { reload = { Enable = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

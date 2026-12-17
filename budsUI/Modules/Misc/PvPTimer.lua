@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.PvPTimer ~= true then return end
 
 -- PvP start timer (from FriskesUI-WoTLK RetailTimer): autostart countdown bar + big
 -- center numbers on BG/arena start, invite countdown on the popup. Test: RunFakeTestTimer:OnEvent("START_TIMER", 1, 15, 60)
@@ -711,6 +710,7 @@ end
 ----------------- >>>>>>> MAIN EVENT <<<<<<< -----------------
 
 function Timer:OnEvent(event, ...)
+    if C.Misc.PvPTimer ~= true then return end
     if event == "ZONE_CHANGED_NEW_AREA" then
         local newZone = GetZoneText()
         if not ( newZone == self.lastZone ) then
@@ -797,7 +797,7 @@ local BattlefieldIndex = 1
 local inviteEnabled
 
 local function InviteTimer_OnEvent(self, event, ...)
-
+    if C.Misc.PvPTimer ~= true then return end
     if event == "UPDATE_BATTLEFIELD_STATUS" then
         for index = 1, MAX_BATTLEFIELD_QUEUES do
 
@@ -863,6 +863,21 @@ function inviteHideFrame.OnUpdate(Frame)
 end
 
 StaticPopupDialogs["CONFIRM_BATTLEFIELD_ENTRY"].hideOnEscape = false -- disable hiding the popup with ESC
+
+local function ApplyPvPTimer()
+    if C.Misc.PvPTimer ~= true then
+        Timer:ReleaseTimers()
+        for _, timer in ipairs(Timer.timerList) do
+            timer:Hide()
+        end
+        frame:SetScript("OnUpdate", nil)
+        frame:Hide()
+        inviteFrame:Hide()
+        inviteBar:SetScript("OnUpdate", nil)
+        inviteBar:Hide()
+    end
+end
+K.PvPTimer_Apply = ApplyPvPTimer
 end
 
 local initFrame = CreateFrame("Frame")

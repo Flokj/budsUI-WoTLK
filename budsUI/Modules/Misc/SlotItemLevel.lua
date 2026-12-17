@@ -71,6 +71,11 @@ local function UpdateSlot(button, unit)
 	end
 	if not slotID then return end
 	local text = EnsureText(button)
+	if C.Misc.ItemLevel ~= true then
+		text:Hide()
+		return
+	end
+	text:Show()
 	local itemID = SlotItemID(unit, slotID)
 
 	if itemID then
@@ -138,42 +143,57 @@ frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 frame:RegisterEvent("GET_ITEM_INFO_RECEIVED")
 
-frame:SetScript("OnEvent", function(self, event, arg1)
-	if C.Misc.ItemLevel ~= true then return end
+local function ApplyItemLevel()
+	local enabled = C.Misc.ItemLevel == true
+	for _, list in pairs(buttons) do
+		for _, button in pairs(list) do
+			if button.t then
+				if enabled then
+					button.t:Show()
+					UpdateSlot(button, UnitFor(button:GetName() and button:GetName():match("^Inspect") and "Inspect" or "Character"))
+				else
+					button.t:Hide()
+					button.t:SetText("")
+				end
+			end
+		end
+	end
+end
+K.ItemLevel_Apply = ApplyItemLevel
 
+frame:SetScript("OnEvent", function(self, event, arg1)
 	if event == "PLAYER_LOGIN" then
 		CreateButtonsText("Character")
-		UpdatePanel("Character")
 		HookSlotUpdate("PaperDollItemSlotButton_Update")
 		if CharacterFrame then
-			CharacterFrame:HookScript("OnShow", function() UpdatePanel("Character") end)
+			CharacterFrame:HookScript("OnShow", function()
+				if C.Misc.ItemLevel == true then UpdatePanel("Character") end
+			end)
 		end
-
 		if IsAddOnLoaded("Blizzard_InspectUI") or InspectFrame then
 			InitInspectUI()
 		else
 			self:RegisterEvent("ADDON_LOADED")
 		end
-
+		ApplyItemLevel()
 	elseif event == "ADDON_LOADED" and arg1 == "Blizzard_InspectUI" then
 		InitInspectUI()
 		self:UnregisterEvent("ADDON_LOADED")
-
+		ApplyItemLevel()
+	elseif C.Misc.ItemLevel ~= true then
+		return
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		UpdatePanel("Character")
 		UpdatePanel("Inspect")
-
 	elseif event == "UNIT_INVENTORY_CHANGED" then
 		if arg1 == "player" then
 			UpdatePanel("Character")
 		elseif InspectFrame and InspectFrame:IsShown() and arg1 == InspectFrame.unit then
 			UpdatePanel("Inspect")
 		end
-
 	elseif event == "GET_ITEM_INFO_RECEIVED" then
 		UpdatePanel("Character")
 		UpdatePanel("Inspect")
-
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		updatePendingCombat = false
 		UpdatePanel("Character")

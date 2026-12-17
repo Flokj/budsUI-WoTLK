@@ -88,6 +88,17 @@ class ShapeshiftBarTests(unittest.TestCase):
         rt.lua.execute("Test.numForms = 50; Fire('UPDATE_SHAPESHIFT_FORMS')")
         self.assertEqual(rt.scalar("return Test.holder:GetWidth()"), 336)
 
+    def test_live_config_reflows_and_hides(self):
+        rt = ShapeshiftBarRuntime(horizontal=True)
+        rt.lua.execute("C.ActionBar.StanceBarHorizontal = false; K.ActionBarLayoutStance(true)")
+        self.assertEqual(rt.scalar("return Test.holder:GetWidth()"), 30)
+        self.assertEqual(rt.scalar("return Test.holder:GetHeight()"), 200)
+        rt.lua.execute("C.ActionBar.StanceBarHide = true; K.ActionBarLayoutStance(true)")
+        self.assertFalse(rt.scalar("return Test.holder:IsShown()"))
+        rt.lua.execute("C.ActionBar.StanceBarHide = false; C.ActionBar.StanceBarHorizontal = true; K.ActionBarLayoutStance(true)")
+        self.assertTrue(rt.scalar("return Test.holder:IsShown()"))
+        self.assertEqual(rt.scalar("return Test.holder:GetWidth()"), 200)
+
     def test_combat_lockdown_defers_form_updates(self):
         rt = ShapeshiftBarRuntime(horizontal=True)
         # Talent switch mid-combat must not touch the panel or buttons

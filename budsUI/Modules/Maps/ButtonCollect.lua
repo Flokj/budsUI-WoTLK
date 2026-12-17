@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Minimap.Enable ~= true or C.Minimap.CollectButtons ~= true then return end
+if C.Minimap.Enable ~= true then return end
 
 -- ===== Minimap button collector (FrostAtomUI-style): toggle arrow on the left edge, panel with collected buttons, 4-column grid =====
 
@@ -69,6 +69,7 @@ local collected        = {}
 local collectedState   = {}
 local hookedButtons    = {}
 local lastChildCount   = -1
+local collectorActive  = false
 
 -- UI elements
 local collectorPanel
@@ -283,12 +284,20 @@ eventFrame:SetScript("OnUpdate", function(self, elapsed)
 	if self.elapsed >= 1 then
 		self.elapsed = 0
 		if C.Minimap.Enable ~= true or C.Minimap.CollectButtons ~= true then
-			-- Config says disable → release and hide.
+			collectorActive = false
 			releaseButtons()
 			if collectorPanel then
 				collectorPanel:Hide()
 				collectorToggle:Hide()
 			end
+			return
+		end
+		if not collectorActive then
+			collectorActive = true
+			if not collectorPanel then
+				createCollector()
+			end
+			scanButtons()
 			return
 		end
 		if not collectorPanel then

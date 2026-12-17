@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/Chat.lua
+﻿-- budsUI_Config :: Pages/Chat.lua
 
 local _, ns = ...
 
@@ -44,11 +44,13 @@ ns.RegisterPage({
 		T("Height", L_GUI_CHAT_HEIGHT or "Chat height", {
 			type = "number", min = 100, max = 600, step = 10,
 		}),
-		T("BigWidth", "Copy chat width", {
+		T("BigWidth", "Big chat width (/bigchat)", {
 			type = "number", min = 200, max = 800, step = 10, advanced = true,
+			desc = "Width of the chat frame when /bigchat is toggled on.",
 		}),
-		T("BigHeight", "Copy chat height", {
+		T("BigHeight", "Big chat height (/bigchat)", {
 			type = "number", min = 100, max = 800, step = 10, advanced = true,
+			desc = "Height of the chat frame when /bigchat is toggled on.",
 		}),
 		T("TimestampFormat", L_GUI_CHAT_TIMESTAMP or "Timestamp format", {
 			type = "select", width = 140, values = TIMESTAMP_VALUES,
@@ -68,7 +70,7 @@ ns.RegisterPage({
 		}),
 		{ header = "Tabs & Look" },
 		T("EditBoxPosition", L_GUI_CHAT_EDITBOX_POSITION or "Editbox position", {
-			type = "select", width = 120, values = EDITBOX_VALUES, reload = true,
+			type = "select", width = 120, values = EDITBOX_VALUES,
 			desc = "Place chat editbox above or below the chat frame.",
 		}),
 		T("ScrollButton", L_GUI_CHAT_SCROLL_BUTTON or "Scroll to bottom button", {
@@ -76,11 +78,11 @@ ns.RegisterPage({
 			desc = "Show a button to scroll to bottom when viewing chat history, with flash alert for new messages.",
 		}),
 		T("SocialButton", L_GUI_CHAT_SOCIAL_BUTTON or "Social button", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Show social (friends) button in the top-left of the chat frame.",
 		}),
 		T("ChatBar", L_GUI_CHAT_CHATBAR or "Channel bar", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Vertical channel bar next to the chat. Disabled by default: its chat-opening calls taint tab clicks in combat.",
 		}),
 		T("HideTextures", L_GUI_CHAT_HIDE_TEXTURES or "Hide background", {
@@ -100,7 +102,7 @@ ns.RegisterPage({
 			desc = "Apply an outline to the chat tabs font.",
 		}),
 		T("CombatLog", L_GUI_CHAT_CL_TAB or "Combat Log tab", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Show Combat Log tab.",
 		}),
 		T("WhispSound", L_GUI_CHAT_WHISP or "Whisper sound", {

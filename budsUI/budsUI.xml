@@ -1,4 +1,4 @@
-<Ui xmlns="http://www.blizzard.com/wow/ui/">
+﻿<Ui xmlns="http://www.blizzard.com/wow/ui/">
 	<Script file="Core\Init.lua"/>
 
 	<Script file="Locales\enUS.lua"/>
@@ -30,6 +30,7 @@
 	<Script file="Core\Functions.lua"/>
 	<Script file="Core\ClassIcons.lua"/>
 	<Script file="Core\Scheduler.lua"/>
+	<Script file="Core\ConfigLive.lua"/>
 	<Script file="Core\Animation.lua"/>
 	<Script file="Core\Install.lua"/>
 	<Script file="Core\Disable.lua"/>
@@ -86,6 +87,7 @@
 	<Script file="Modules\ActionBars\Range.lua"/>
 	<Script file="Modules\ActionBars\Others.lua"/>
 	<Script file="Modules\ActionBars\Cooldowns.lua"/>
+	<Script file="Modules\ActionBars\Live.lua"/>
 	<Script file="Modules\ActionBars\ClickAnimation.lua"/>
 
 	<Script file="Modules\Announcements\BadGear.lua"/>
@@ -172,6 +174,7 @@
 	<Script file="Modules\Chat\WorldChildren.lua"/>
 	<Script file="Modules\Chat\BubbleLayer.lua"/>
 	<Script file="Modules\Chat\ClassColorMentions.lua"/>
+	<Script file="Modules\Chat\Live.lua"/>
 
 	<Script file="Modules\Class\Hunter.lua"/>
 	<Script file="Modules\Class\Shaman.lua"/>
@@ -200,6 +203,7 @@
 
 	<Include file="Modules\Skins\Addons\LoadFrames.xml"/>
 	<Include file="Modules\Skins\Blizzard\LoadFrames.xml"/>
+	<Script file="Modules\Skins\Live.lua"/>
 
 	<Script file="Modules\Tooltip\Achievement.lua"/>
 	<Script file="Modules\Tooltip\HyperLink.lua"/>

@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.SellGreyRepair ~= true then return end
 
 local format, strsub = string.format, string.sub
 local select = select
@@ -23,6 +22,7 @@ local itemCount, sellValue = 0, 0
 local SellGreyRepair = CreateFrame("frame")
 SellGreyRepair:RegisterEvent("MERCHANT_SHOW")
 SellGreyRepair:SetScript("OnEvent", function(self, event)
+	if C.Automation.SellGreyRepair ~= true then return end
 	for bag = 0, 4 do
 		for slot = 1, GetContainerNumSlots(bag) do
 			local item = GetContainerItemLink(bag, slot)

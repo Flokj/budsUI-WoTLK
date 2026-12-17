@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Skins.WorldMap ~= true or IsAddOnLoaded("Mapster") == true or IsAddOnLoaded("Aurora") then return end
+if IsAddOnLoaded("Mapster") == true or IsAddOnLoaded("Aurora") then return end
 
 local floor = math.floor
 local select = select
@@ -43,6 +43,7 @@ end
 
 -- Hilfsfunktion für die Karten-Konfiguration (Vermeidung von Redundanz)
 local function SetupWorldMapLayout()
+	if C.Skins.WorldMap ~= true then return end
 	if BlackoutWorld:IsShown() then
 		BlackoutWorld:Hide()
 	end
@@ -126,21 +127,30 @@ local function SetupWorldMapLayout()
 	UIPanelWindows["WorldMapFrame"] = {area = "center", pushable = 0} -- Restored to prevent "attempt to index field WorldMapFrame (a nil value)" in Blizzard code
 end
 
+local mapInitialized = false
+local mapCoords
+
 local function InitializeMap()
+	if mapInitialized then return end
 	-- Konflikt-Warnung
 	if IsAddOnLoaded("Mapster") or IsAddOnLoaded("Aurora") then
 		K.Print("|cffff0000WorldMap skin disabled: Mapster or Aurora detected.|r")
 		return
 	end
+	mapInitialized = true
 
 	-- Initiales Layout setzen
 	SetupWorldMapLayout()
 
 	-- Sicherstellen, dass der schwarze Hintergrund versteckt bleibt und das Layout zentriert ist
-	hooksecurefunc(BlackoutWorld, "Show", SetupWorldMapLayout)
+	hooksecurefunc(BlackoutWorld, "Show", function()
+		if C.Skins.WorldMap ~= true then return end
+		SetupWorldMapLayout()
+	end)
 
 	-- Karte skalieren und Transparenz setzen
 	hooksecurefunc(WorldMapFrame, "Show", function(self)
+		if C.Skins.WorldMap ~= true then return end
 		-- TAINT FIX: Skip secure operations during combat
 		if InCombatLockdown() then return end
 		
@@ -155,6 +165,7 @@ local function InitializeMap()
 	-- Update scale when toggling modes (3.3.5 function names)
 	if WorldMap_ToggleSizeUp then
 		hooksecurefunc("WorldMap_ToggleSizeUp", function()
+			if C.Skins.WorldMap ~= true then return end
 			-- TAINT FIX: Skip during combat
 			if InCombatLockdown() then return end
 			
@@ -166,6 +177,7 @@ local function InitializeMap()
 	end
 	if WorldMap_ToggleSizeDown then
 		hooksecurefunc("WorldMap_ToggleSizeDown", function()
+			if C.Skins.WorldMap ~= true then return end
 			-- TAINT FIX: Skip during combat
 			if InCombatLockdown() then return end
 			
@@ -178,6 +190,7 @@ local function InitializeMap()
 
 	-- Koordinaten-Frame initialisieren
 	local WorldMap_Coords = CreateFrame("Frame", "budsUI_CoordsFrame", WorldMapFrame)
+	mapCoords = WorldMap_Coords
 	local Font_Height = select(2, WorldMapQuestShowObjectivesText:GetFont()) * 1.1
 	WorldMap_Coords:SetFrameLevel(WorldMapDetailFrame:GetFrameLevel() + 2)
 	WorldMap_Coords:FontString("PlayerText", C.Media.Font, Font_Height, C.Media.Font_Style)
@@ -239,16 +252,44 @@ local function InitializeMap()
 	end)
 end
 
+local function ApplyMapScale()
+	local scaleKey = GetMapScaleKey()
+	local scale = C.Skins[scaleKey] or (scaleKey == "WorldMapScaleMini" and 1.0 or 0.80)
+	WorldMapFrame:SetScale(scale)
+	if WorldMapTooltip then WorldMapTooltip:SetScale(1 / scale) end
+end
+
+function K.WorldMap_ApplyScale()
+	if not mapInitialized or C.Skins.WorldMap ~= true then return end
+	ApplyMapScale()
+end
+
+function K.WorldMap_Apply(enabled)
+	if enabled then
+		if not mapInitialized then
+			if InCombatLockdown() then return end
+			InitializeMap()
+		end
+		if not mapInitialized then return end
+		if mapCoords then mapCoords:Show() end
+		ApplyMapScale()
+	elseif mapCoords then
+		mapCoords:Hide()
+	end
+end
+
 -- Sicherer Start außerhalb des Kampfes
-if InCombatLockdown() then
-	local initFrame = CreateFrame("Frame")
-	initFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
-	initFrame:SetScript("OnEvent", function(self)
+if C.Skins.WorldMap == true then
+	if InCombatLockdown() then
+		local initFrame = CreateFrame("Frame")
+		initFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+		initFrame:SetScript("OnEvent", function(self)
+			if C.Skins.WorldMap == true then InitializeMap() end
+			self:UnregisterAllEvents()
+		end)
+	else
 		InitializeMap()
-		self:UnregisterAllEvents()
-	end)
-else
-	InitializeMap()
+	end
 end
 end
 

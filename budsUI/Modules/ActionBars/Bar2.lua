@@ -9,18 +9,23 @@ local bar = CreateFrame("Frame", "Bar2Holder", ActionBarAnchor)
 bar:SetAllPoints(ActionBarAnchor)
 MultiBarBottomLeft:SetParent(bar)
 
-for i = 1, 12 do
-	local b = _G["MultiBarBottomLeftButton"..i]
-	local b2 = _G["MultiBarBottomLeftButton"..i-1]
-	b:ClearAllPoints()
-	if i == 1 then
-		b:SetPoint("BOTTOM", ActionButton1, "TOP", 0, C.ActionBar.ButtonSpace)
+local function LayoutBar2()
+	for i = 1, 12 do
+		local b = _G["MultiBarBottomLeftButton"..i]
+		local b2 = _G["MultiBarBottomLeftButton"..i-1]
+		b:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
+		b:ClearAllPoints()
+		if i == 1 then
+			b:SetPoint("BOTTOM", ActionButton1, "TOP", 0, C.ActionBar.ButtonSpace)
+		else
+			b:SetPoint("LEFT", b2, "RIGHT", C.ActionBar.ButtonSpace, 0)
+		end
+	end
+	if C.ActionBar.BottomBars == 1 then
+		bar:Hide()
 	else
-		b:SetPoint("LEFT", b2, "RIGHT", C.ActionBar.ButtonSpace, 0)
+		bar:Show()
 	end
 end
-
--- Hide bar
-if C.ActionBar.BottomBars == 1 then
-	bar:Hide()
-end
+K.ActionBarLayoutBar2 = LayoutBar2
+LayoutBar2()

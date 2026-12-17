@@ -203,3 +203,9 @@ K.CooldownText_Refresh = function()
 		end
 	end
 end
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Cooldown", function()
+		if K.CooldownText_Refresh then K.CooldownText_Refresh() end
+	end, { reload = { Enable = true } })
+end

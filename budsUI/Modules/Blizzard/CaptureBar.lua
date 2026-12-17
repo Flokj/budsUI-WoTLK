@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Blizzard.CaptureBar ~= true then return end
 
 local _G = _G
 local unpack = unpack
@@ -23,6 +22,24 @@ local function SkinBar(bar, barname)
 	local right = _G[barname.."RightBar"]
 	local middle = _G[barname.."MiddleBar"]
 	if not left or not right or not middle then return end
+
+	if not bar.__budsCaptureOrig then
+		local rows = {}
+		for _, name in ipairs({barname.."LeftLine", barname.."RightLine", barname.."LeftIconHighlight", barname.."RightIconHighlight"}) do
+			local tex = _G[name]
+			if tex then rows[name] = tex:GetAlpha() end
+		end
+		bar.__budsCaptureOrig = {
+			leftTex = left:GetTexture(),
+			rightTex = right:GetTexture(),
+			middleTex = middle:GetTexture(),
+			leftColor = { left:GetVertexColor() },
+			rightColor = { right:GetVertexColor() },
+			middleColor = { middle:GetVertexColor() },
+			lineAlpha = rows,
+			region = select(4, bar:GetRegions()),
+		}
+	end
 
 	local region = select(4, bar:GetRegions())
 	if region then region:Hide() end
@@ -56,7 +73,56 @@ end
 local hookedBars = {}
 local stacking = false
 
+local restoringBars = false
+
+local function RestoreBar(bar, barname)
+	local orig = bar.__budsCaptureOrig
+	if not orig then return end
+	local points = bar.__budsCapturePoints
+	bar.__budsCaptureOrig = nil
+	bar.__budsCapturePoints = nil
+	bar.skinned = nil
+	local left = _G[barname.."LeftBar"]
+	local right = _G[barname.."RightBar"]
+	local middle = _G[barname.."MiddleBar"]
+	if left then
+		left:SetTexture(orig.leftTex)
+		left:SetVertexColor(unpack(orig.leftColor))
+	end
+	if right then
+		right:SetTexture(orig.rightTex)
+		right:SetVertexColor(unpack(orig.rightColor))
+	end
+	if middle then
+		middle:SetTexture(orig.middleTex)
+		middle:SetVertexColor(unpack(orig.middleColor))
+	end
+	if orig.region then orig.region:Show() end
+	for name, alpha in pairs(orig.lineAlpha) do
+		local tex = _G[name]
+		if tex then tex:SetAlpha(alpha) end
+	end
+	if bar.shadow then bar.shadow:Hide() end
+	if points then
+		bar:ClearAllPoints()
+		for p = 1, #points do
+			local point = points[p]
+			if point[1] then bar:SetPoint(point[1], point[2], point[3], point[4], point[5]) end
+		end
+	end
+end
+
 local function CaptureUpdateAll()
+	if C.Blizzard.CaptureBar ~= true then
+		if restoringBars then return end
+		restoringBars = true
+		for bar in pairs(hookedBars) do
+			local name = bar:GetName()
+			if name then RestoreBar(bar, name) end
+		end
+		restoringBars = false
+		return
+	end
 	if stacking then return end
 	stacking = true
 	local y = 0
@@ -68,6 +134,13 @@ local function CaptureUpdateAll()
 				hooksecurefunc(bar, "SetPoint", CaptureUpdateAll)
 			end
 			if bar:IsShown() then
+				if not bar.__budsCapturePoints then
+					local points = {}
+					for p = 1, bar:GetNumPoints() do
+						points[p] = { bar:GetPoint(p) }
+					end
+					bar.__budsCapturePoints = points
+				end
 				SkinBar(bar, "WorldStateCaptureBar"..i)
 				bar:ClearAllPoints()
 				bar:SetPoint("TOP", holder, "TOP", 0, y)
@@ -76,6 +149,12 @@ local function CaptureUpdateAll()
 		end
 	end
 	stacking = false
+end
+K.CaptureBar_Apply = CaptureUpdateAll
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Blizzard", function()
+		if K.CaptureBar_Apply then K.CaptureBar_Apply() end
+	end, { options = { CaptureBar = true } })
 end
 
 -- 3.3.5 path: Blizzard repositions capture bars inside this update

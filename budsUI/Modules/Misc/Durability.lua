@@ -1,13 +1,13 @@
 local K, C, L = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.DurabilityWarning ~= true then return end
 
 local Durability = CreateFrame("Frame")
 local TimerTracker = TimerTracker
 local DurabilityFrame = DurabilityFrame
 
 function Durability:OnShow()
+	if C.Misc.DurabilityWarning ~= true then return end
 	Durability.Warning:Show()
 end
 
@@ -25,6 +25,20 @@ DurabilityFrame:SetAlpha(0)
 DurabilityFrame:Hide()
 DurabilityFrame:HookScript("OnShow", Durability.OnShow)
 DurabilityFrame:HookScript("OnHide", Durability.OnHide)
+
+local function ApplyDurability()
+	if C.Misc.DurabilityWarning == true then
+		DurabilityFrame:SetAlpha(0)
+		if DurabilityFrame:IsShown() then
+			DurabilityFrame:Hide()
+		end
+	else
+		Durability.Warning:Hide()
+		DurabilityFrame:SetAlpha(1)
+	end
+end
+K.Durability_Apply = ApplyDurability
+ApplyDurability()
 end
 
 local initFrame = CreateFrame("Frame")

@@ -420,6 +420,30 @@ do
 
 		self:SetHeight((shownSlots * (frameSize + 3)) + 30)
 	end
+
+	function K.Loot_ApplyConfig()
+		local size = C.Loot.IconSize or 22
+		local width = C.Loot.Width or 220
+		Butsu:SetWidth(width)
+		if Butsu.title then Butsu.title:SetWidth(width - 45) end
+		for i = 1, #slots do
+			local frame = slots[i]
+			frame:SetHeight(math.max(C.Media.Font_Size, size))
+			if frame.iconFrame then frame.iconFrame:SetSize(size, size) end
+			if frame.quest then
+				frame.quest:SetSize(size * 0.8, size * 0.8)
+				frame.quest:SetPoint("BOTTOMLEFT", -size * 0.15, 0)
+			end
+			if frame.name then frame.name:SetWidth(width - size - 25) end
+		end
+		if Butsu:IsShown() then Butsu:AnchorSlots() end
+	end
+
+	if K.RegisterConfigLive then
+		K.RegisterConfigLive("Loot", function()
+			if K.Loot_ApplyConfig then K.Loot_ApplyConfig() end
+		end, { reload = { Enable = true } })
+	end
 end
 
 -- Kill the default loot frame

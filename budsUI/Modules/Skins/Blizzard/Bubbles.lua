@@ -2,12 +2,10 @@ local K, C, L, _ = select(2, ...):unpack()
 
 
 local function Init()
-if C.Skins.ChatBubble ~= true then return end
 if IsAddOnLoaded("BossEncounter2") then return end
 
-local DEBUG = C.General and C.General.DeveloperMode == true
 local function dbg(...)
-	if DEBUG then
+	if C.General and C.General.DeveloperMode then
 		print("|cffff7d0abudsUI Bubbles:|r", ...)
 	end
 end
@@ -37,6 +35,20 @@ local BACKDROP = {
 local PADDING = 4
 local BORDER_INSET = 2.5
 local SENDER_GAP = 2
+
+local function HideClientBubbleArt(info)
+	if info.background then
+		info.background:SetTexture(nil)
+		info.background:Hide()
+	end
+	if info.edges then
+		for i = 1, #info.edges do
+			local region = info.edges[i]
+			region:SetTexture(nil)
+			region:Hide()
+		end
+	end
+end
 
 local function iconTagToTexture(tag)
 	local index = ICON_TAG_LIST[lower(sub(tag, 2, -2))]
@@ -97,17 +109,24 @@ local function layout(bubble, info)
 	bubble:SetPoint("BOTTOMLEFT", text, -inset, -inset)
 	bubble:SetPoint("TOPRIGHT", text, inset, inset + senderHeight)
 
-	local backdropColor = C.Media.Backdrop_Color
-	bubble:SetBackdropColor(backdropColor[1], backdropColor[2], backdropColor[3], backdropColor[4])
-	if C.Chat.BubbleTypeBorder then
-		bubble:SetBackdropBorderColor(r, g, b)
-	else
-		local borderColor = C.Media.Border_Color
-		bubble:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], borderColor[4])
+	local noBackdrop = C.General.BubbleBackdrop == true
+	if noBackdrop then
+		HideClientBubbleArt(info)
+	end
+	if not noBackdrop then
+		local backdropColor = C.Media.Backdrop_Color
+		bubble:SetBackdropColor(backdropColor[1], backdropColor[2], backdropColor[3], backdropColor[4])
+		if C.Chat.BubbleTypeBorder then
+			bubble:SetBackdropBorderColor(r, g, b)
+		else
+			local borderColor = C.Media.Border_Color
+			bubble:SetBackdropBorderColor(borderColor[1], borderColor[2], borderColor[3], borderColor[4])
+		end
 	end
 end
 
 local function onShown(bubble, info)
+	if C.Skins.ChatBubble ~= true then return end
 	if not bubble.sender then
 		return
 	end
@@ -123,6 +142,7 @@ local function onShown(bubble, info)
 end
 
 local function setupBubble(bubble, info)
+	if C.Skins.ChatBubble ~= true then return end
 	local text = info.text
 	if not text then
 		dbg("setupBubble skipped: no FontString")
@@ -133,8 +153,15 @@ local function setupBubble(bubble, info)
 		info.tail:SetTexture(nil)
 		info.tail:Hide()
 	end
+	HideClientBubbleArt(info)
 	-- 3.3.5: SetBackdrop destroys the client's backdrop regions; info.background and info.edges die
-	bubble:SetBackdrop(BACKDROP)
+	if C.General.BubbleBackdrop == true then
+		bubble:SetBackdrop(nil)
+		bubble.__budsNoBackdrop = true
+	else
+		bubble:SetBackdrop(BACKDROP)
+		bubble.__budsNoBackdrop = false
+	end
 
 	text:SetShadowColor(0, 0, 0, 1)
 	text:SetShadowOffset(1, -1)
@@ -151,6 +178,7 @@ local function setupBubble(bubble, info)
 end
 
 local function relayout()
+	if C.Skins.ChatBubble ~= true then return end
 	local bubbles = BubbleLayer.bubbles
 	for i = 1, #bubbles do
 		local bubble = bubbles[i]
@@ -160,6 +188,8 @@ local function relayout()
 		end
 	end
 end
+
+K.BubbleRelayout = relayout
 
 BubbleLayer.Register({ created = setupBubble, shown = onShown })
 

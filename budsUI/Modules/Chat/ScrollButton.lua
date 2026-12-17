@@ -31,6 +31,12 @@ local function update(chatFrame)
 	end
 end
 
+function K.ChatApplyScrollButtons()
+	for chatFrame in pairs(buttons) do
+		update(chatFrame)
+	end
+end
+
 local function onMessage(chatFrame)
 	update(chatFrame)
 	local button = buttons[chatFrame]

@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/Skins.lua
+﻿-- budsUI_Config :: Pages/Skins.lua
 
 local _, ns = ...
 
@@ -20,7 +20,8 @@ ns.RegisterPage({
 		{ header = L_GUI_SKINS or "Stylization" },
 		{
 			description = "Apply the budsUI style to Blizzard frames and addons. " ..
-				"Changing these needs a UI reload.",
+				"Blizzard-frame skins (character stats, chat bubbles, minimap buttons, world map) " ..
+				"apply live; addon skins (DBM, Skada, Recount, WeakAuras, Spy, CLCRet) need a UI reload.",
 		},
 		T("DBM", L_GUI_SKINS_DBM or "DeadlyBossMods", {
 			type = "toggle", reload = true,
@@ -47,19 +48,19 @@ ns.RegisterPage({
 			desc = "Enable styling CLCRet.",
 		}),
 		T("CharacterStats", L_GUI_SKINS_CHARACTER_STATS or "Character stats", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable extended character stats panel.",
 		}),
 		T("ChatBubble", L_GUI_SKINS_CHAT_BUBBLE or "Chat bubbles", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable styling chat bubbles.",
 		}),
 		T("MinimapButtons", L_GUI_SKINS_MINIMAP_BUTTONS or "Minimap buttons", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable styling addon icons on minimap.",
 		}),
 		T("WorldMap", L_GUI_SKINS_WORLDMAP or "Worldmap", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable styling Worldmap.",
 		}),
 		T("WorldMapScale", "World map scale", {

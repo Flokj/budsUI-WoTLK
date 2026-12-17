@@ -56,7 +56,7 @@ C["Announcements"] = {
 	["Interrupt"] = false,
 	["Portals"] = false,
 	["PullCountdown"] = false,
-	["SaySapped"] = false,
+	["SaySapped"] = true,
 	["Spells"] = false,
 	["SpellsFromAll"] = false,
 	["Toys"] = false,
@@ -174,7 +174,7 @@ C["CombatText"] = {
 	["Scrollable"] = false,
 	["MaxLines"] = 64,
 	["Justify"] = "RIGHT",
-	["Width"] = 80,
+	["Width"] = 120,
 	["Height"] = 240,
 	["MergeAoeSpam"] = true,
 	["MergeAoeSpamTime"] = 3,
@@ -220,7 +220,6 @@ C["Loot"] = {
 -- Minimap Options
 C["Minimap"] = {
 	["CollectButtons"] = true,
-	["CollectDelay"] = 5,
 	["Enable"] = true,
 	["Ping"] = false,
 	["CDR"] = true,
@@ -370,34 +369,11 @@ C["Nameplate"] = {
 }
 -- PowerBar Options
 C["PowerBar"] = {
-	["Enable"] = false,
-	["FontOutline"] = false,
-	["Height"] = 4,
-	["DKRuneBar"] = false,
-	["Combo"] = false,
 	["Maelstrom"] = true,
 	["MaelstromSize"] = 256,
 	["MaelstromPulse"] = true,
 	["MaelstromPulseAt"] = 5,
 	["MaelstromSpellID"] = 1153817, -- Ascension: Maelstrom Weapon
-	["MaelstromKillList"] = {
-		[1153817] = true, -- Ascension Maelstrom Weapon
-		[53817] = true,   -- Standard WotLK Maelstrom Weapon
-		[344179] = true,
-		[187881] = true,
-		[467442] = true,
-		[170586] = true,
-		[170587] = true,
-		[170588] = true,
-		[187890] = true,
-		[170585] = true,
-	},
-	["Mana"] = true,
-	["Rage"] = false,
-	["Rune"] = false,
-	["RuneCooldown"] = false,
-	["ValueAbbreviate"] = true,
-	["Width"] = 200,
 }
 -- PulseCD Options
 C["PulseCD"] = {

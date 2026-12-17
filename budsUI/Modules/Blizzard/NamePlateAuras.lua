@@ -1223,6 +1223,27 @@ local function onUnitAura(unit)
 	end
 end
 
+function K.NamePlateAuras_RefreshConfig()
+	SIZE = C.Nameplate.AuraSize or 24
+	OFFSET_Y = C.Nameplate.AuraOffsetY or 22
+	SIZE_HIGHLIGHT = C.Nameplate.AuraSizeHighlight or 28
+	if C.Nameplate.Auras ~= true then
+		for _, plate in pairs(guidPlates) do
+			if plate then
+				K.NamePlateAuras_Hide(plate)
+			end
+		end
+		return
+	end
+	local seen = {}
+	for _, plate in pairs(guidPlates) do
+		if plate and not seen[plate] then
+			seen[plate] = true
+			updatePlate(plate)
+		end
+	end
+end
+
 local cleuFrame = CreateFrame("Frame")
 cleuFrame:SetScript("OnEvent", function(self, event, ...)
 	if C.Nameplate.Auras ~= true then return end
@@ -1257,31 +1278,30 @@ unitFrame:SetScript("OnEvent", function(self, event, unit)
 	end
 end)
 
-if C.Nameplate.Auras == true then
-	cleuFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
-	cleuFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-	cleuFrame:RegisterEvent("UNIT_PET")
-	unitFrame:RegisterEvent("UNIT_AURA")
-	playerGUID = UnitGUID("player")
-	petGUID = UnitGUID("pet")
+-- Events stay registered while the nameplate module is loaded; handlers check the Auras option live.
+cleuFrame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+cleuFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+cleuFrame:RegisterEvent("UNIT_PET")
+unitFrame:RegisterEvent("UNIT_AURA")
+playerGUID = UnitGUID("player")
+petGUID = UnitGUID("pet")
 
-	-- Sweep ticker: 10s garbage collection for expired cache sets.
-	-- Countdown text is owned by the dedicated sleeping ticker above.
-	if K.Scheduler and K.Scheduler.AddTicker then
-		K.Scheduler.AddTicker("NamePlateAurasSweep", sweepTick, SWEEP_INTERVAL)
-	else
-		local fallback = CreateFrame("Frame")
-		local sweepAccum = 0
-		fallback:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
-			if C.Nameplate.Auras ~= true then return end
-			sweepAccum = sweepAccum + elapsed
-			if sweepAccum >= SWEEP_INTERVAL then
-				sweepAccum = 0
-				sweep(GetTime())
-			end
-		end, "NamePlateAurasFallback"))
-		fallback:Show()
-	end
+-- Sweep ticker: 10s garbage collection for expired cache sets.
+-- Countdown text is owned by the dedicated sleeping ticker above.
+if K.Scheduler and K.Scheduler.AddTicker then
+	K.Scheduler.AddTicker("NamePlateAurasSweep", sweepTick, SWEEP_INTERVAL)
+else
+	local fallback = CreateFrame("Frame")
+	local sweepAccum = 0
+	fallback:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
+		if C.Nameplate.Auras ~= true then return end
+		sweepAccum = sweepAccum + elapsed
+		if sweepAccum >= SWEEP_INTERVAL then
+			sweepAccum = 0
+			sweep(GetTime())
+		end
+	end, "NamePlateAurasFallback"))
+	fallback:Show()
 end
 end
 

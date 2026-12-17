@@ -10,48 +10,39 @@ local IsResting = IsResting
 local UnitIsInMyGuild = UnitIsInMyGuild
 
 -- Systems spam filter
-if C.Chat.Filter == true then
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_SAY", function() if IsResting() then return true end end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_YELL", function() if IsResting() then return true end end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_JOIN", function() return true end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_LEAVE", function() return true end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_NOTICE", function() return true end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_AFK", function() return true end)
-	ChatFrame_AddMessageEventFilter("CHAT_MSG_DND", function() return true end)
-	DUEL_WINNER_KNOCKOUT = ""
-	DUEL_WINNER_RETREAT = ""
-	DRUNK_MESSAGE_ITEM_OTHER1 = ""
-	DRUNK_MESSAGE_ITEM_OTHER2 = ""
-	DRUNK_MESSAGE_ITEM_OTHER3 = ""
-	DRUNK_MESSAGE_ITEM_OTHER4 = ""
-	DRUNK_MESSAGE_OTHER1 = ""
-	DRUNK_MESSAGE_OTHER2 = ""
-	DRUNK_MESSAGE_OTHER3 = ""
-	DRUNK_MESSAGE_OTHER4 = ""
-	DRUNK_MESSAGE_ITEM_SELF1 = ""
-	DRUNK_MESSAGE_ITEM_SELF2 = ""
-	DRUNK_MESSAGE_ITEM_SELF3 = ""
-	DRUNK_MESSAGE_ITEM_SELF4 = ""
-	DRUNK_MESSAGE_SELF1 = ""
-	DRUNK_MESSAGE_SELF2 = ""
-	DRUNK_MESSAGE_SELF3 = ""
-	DRUNK_MESSAGE_SELF4 = ""
-	ERR_PET_LEARN_ABILITY_S = ""
-	ERR_PET_LEARN_SPELL_S = ""
-	ERR_PET_SPELL_UNLEARNED_S = ""
-	ERR_LEARN_ABILITY_S = ""
-	ERR_LEARN_SPELL_S = ""
-	ERR_LEARN_PASSIVE_S = ""
-	ERR_SPELL_UNLEARNED_S = ""
-	ERR_CHAT_THROTTLED = ""
+local FILTERED_STRINGS = { "DUEL_WINNER_KNOCKOUT", "DUEL_WINNER_RETREAT", "DRUNK_MESSAGE_ITEM_OTHER1", "DRUNK_MESSAGE_ITEM_OTHER2", "DRUNK_MESSAGE_ITEM_OTHER3", "DRUNK_MESSAGE_ITEM_OTHER4", "DRUNK_MESSAGE_OTHER1", "DRUNK_MESSAGE_OTHER2", "DRUNK_MESSAGE_OTHER3", "DRUNK_MESSAGE_OTHER4", "DRUNK_MESSAGE_ITEM_SELF1", "DRUNK_MESSAGE_ITEM_SELF2", "DRUNK_MESSAGE_ITEM_SELF3", "DRUNK_MESSAGE_ITEM_SELF4", "DRUNK_MESSAGE_SELF1", "DRUNK_MESSAGE_SELF2", "DRUNK_MESSAGE_SELF3", "DRUNK_MESSAGE_SELF4", "ERR_PET_LEARN_ABILITY_S", "ERR_PET_LEARN_SPELL_S", "ERR_PET_SPELL_UNLEARNED_S", "ERR_LEARN_ABILITY_S", "ERR_LEARN_SPELL_S", "ERR_LEARN_PASSIVE_S", "ERR_SPELL_UNLEARNED_S", "ERR_CHAT_THROTTLED" }
+local savedStrings, savedFlags = {}, {}
+local function ApplyFilterGlobals()
+	for i = 1, #FILTERED_STRINGS do
+		local name = FILTERED_STRINGS[i]
+		if not savedFlags[name] then
+			savedStrings[name] = _G[name]
+			savedFlags[name] = true
+		end
+		if C.Chat.Filter == true then
+			_G[name] = ""
+		else
+			_G[name] = savedStrings[name]
+		end
+	end
 end
+K.ChatApplyFilterGlobals = ApplyFilterGlobals
+ApplyFilterGlobals()
+
+ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_SAY", function() if C.Chat.Filter == true and IsResting() then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_MONSTER_YELL", function() if C.Chat.Filter == true and IsResting() then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_JOIN", function() if C.Chat.Filter == true then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_LEAVE", function() if C.Chat.Filter == true then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL_NOTICE", function() if C.Chat.Filter == true then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_AFK", function() if C.Chat.Filter == true then return true end end)
+ChatFrame_AddMessageEventFilter("CHAT_MSG_DND", function() if C.Chat.Filter == true then return true end end)
 
 -- Player-spam filter (by Evl, Elv22 and Affli). Commented code: keep the ... in the handler signature when forwarding args.
-if C.Chat.Spam == true then
 	-- Repeat spam filter; T19: module-local state replaces frame pollution (no Blizzard
 	-- frame mutation); T20: dropped the dead `lastMessage` variable.
 	local repeatState = {}
 	local function repeatMessageFilter(self, event, text, sender)
+		if C.Chat.Spam ~= true then return end
 		if sender == K.Name or UnitIsInMyGuild(sender) then return end
 		local state = repeatState[self]
 		if not state or state.count > 100 then
@@ -71,6 +62,7 @@ if C.Chat.Spam == true then
 	-- Gold/portals spam filter
 	local SpamList = K.ChatSpamList
 	local function tradeFilter(self, event, text, sender)
+		if C.Chat.Spam ~= true then return end
 		if sender == K.Name or UnitIsInMyGuild(sender) then return end
 		for _, value in pairs(SpamList) do
 			if text:lower():match(value) then
@@ -81,10 +73,8 @@ if C.Chat.Spam == true then
 
 	ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", tradeFilter)
 	ChatFrame_AddMessageEventFilter("CHAT_MSG_YELL", tradeFilter)
-end
 
 -- ===== Battleground / arena announcements filter (ported from FrostAtomUI) =====
-if C.Chat.Filter == true then
 	local IsInInstance = IsInInstance
 	local GetTime = GetTime
 	local find, match, gsub, sub = string.find, string.match, string.gsub, string.sub
@@ -180,12 +170,14 @@ if C.Chat.Filter == true then
 	end
 
 	local function filterSystem(self, event, message)
+		if C.Chat.Filter ~= true then return end
 		if isServerSpam(message) or isArenaSpam(message) or isBattlegroundJoinLeave(message) then
 			return true
 		end
 	end
 
 	local function filterBgSystem(self, event, message)
+		if C.Chat.Filter ~= true then return end
 		return isArenaSpam(message)
 	end
 
@@ -204,7 +196,6 @@ if C.Chat.Filter == true then
 		wasInArena = inArena
 		inBattleground = instanceType == "pvp"
 	end)
-end
 end
 
 local initFrame = CreateFrame("Frame")

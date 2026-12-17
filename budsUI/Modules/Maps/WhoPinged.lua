@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Minimap.Ping ~= true then return end
+if C.Minimap.Enable ~= true then return end
 
 local format = string.format
 local select = select
@@ -19,6 +19,7 @@ PingText:SetPoint("CENTER", Minimap, "CENTER", 0, 30)
 PingText:SetJustifyH("CENTER")
 
 local function OnEvent(self, event, unit)
+	if C.Minimap.Ping ~= true then return end
 	if UnitName(unit) ~= K.Name then
 		if self.timer and GetTime() - self.timer > 1 or not self.timer then
 			local Class = CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS[select(2, UnitClass(unit))]

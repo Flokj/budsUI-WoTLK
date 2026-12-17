@@ -346,20 +346,45 @@ local function CHAT_MSG_LOOT(msg)
 	end
 end
 
+local groupLootActive = false
+local function ApplyGroupLoot(enabled)
+	if enabled then
+		if groupLootActive then return end
+		groupLootActive = true
+		LootRollAnchor:RegisterEvent("START_LOOT_ROLL")
+		LootRollAnchor:RegisterEvent("CHAT_MSG_LOOT")
+		UIParent:UnregisterEvent("START_LOOT_ROLL")
+		UIParent:UnregisterEvent("CANCEL_LOOT_ROLL")
+		LootRollAnchor:SetScript("OnEvent", function(frame, event, ...) if event == "CHAT_MSG_LOOT" then return CHAT_MSG_LOOT(...) else return START_LOOT_ROLL(...) end end)
+		LootRollAnchor:SetPoint(unpack(C.Position.GroupLoot))
+	else
+		if not groupLootActive then return end
+		groupLootActive = false
+		LootRollAnchor:UnregisterEvent("START_LOOT_ROLL")
+		LootRollAnchor:UnregisterEvent("CHAT_MSG_LOOT")
+		LootRollAnchor:SetScript("OnEvent", nil)
+		UIParent:RegisterEvent("START_LOOT_ROLL")
+		UIParent:RegisterEvent("CANCEL_LOOT_ROLL")
+		for i = 1, #frames do
+			frames[i].rollid = nil
+			frames[i]:Hide()
+		end
+		wipe(cancelled_rolls)
+	end
+end
+K.LootGroup_Apply = ApplyGroupLoot
+
 LootRollAnchor:RegisterEvent("ADDON_LOADED")
 LootRollAnchor:SetScript("OnEvent", function(frame, event, addon)
-	if C.Loot.GroupLoot ~= true then return end
 	if addon ~= "budsUI" then return end
-
 	LootRollAnchor:UnregisterEvent("ADDON_LOADED")
-	LootRollAnchor:RegisterEvent("START_LOOT_ROLL")
-	LootRollAnchor:RegisterEvent("CHAT_MSG_LOOT")
-	UIParent:UnregisterEvent("START_LOOT_ROLL")
-	UIParent:UnregisterEvent("CANCEL_LOOT_ROLL")
-
-	LootRollAnchor:SetScript("OnEvent", function(frame, event, ...) if event == "CHAT_MSG_LOOT" then return CHAT_MSG_LOOT(...) else return START_LOOT_ROLL(...) end end)
-
-	LootRollAnchor:SetPoint(unpack(C.Position.GroupLoot))
+	LootRollAnchor:SetScript("OnEvent", nil)
+	ApplyGroupLoot(C.Loot.GroupLoot == true)
+	if K.RegisterConfigLive then
+		K.RegisterConfigLive("Loot", function()
+			if K.LootGroup_Apply then K.LootGroup_Apply(C.Loot.GroupLoot == true) end
+		end)
+	end
 end)
 
 SlashCmdList.TESTROLL = function()

@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.EnhancedMail ~= true then return end
 if IsAddOnLoaded("OpenAll") or IsAddOnLoaded("Postal") or IsAddOnLoaded("TradeSkillMaster_Mailing") then return end
 
 local format = string.format
@@ -13,6 +12,7 @@ local button, button2, waitForMail, openAll, openAllCash, openMail, lastopened, 
 local baseInboxFrame_OnClick
 
 function openAll()
+	if C.Misc.EnhancedMail ~= true then return end
 	if GetInboxNumItems() == 0 then return end
 	button:SetScript("OnClick", nil)
 	button2:SetScript("OnClick", nil)
@@ -121,6 +121,22 @@ button2:SetScript("OnEnter", function()
 	GameTooltip:Show()
 end)
 button2:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local function ApplyEnhancedMail()
+	local enabled = C.Misc.EnhancedMail == true
+	if not enabled then
+		pcall(stopOpening)
+	end
+	if enabled then
+		button:Show()
+		button2:Show()
+	else
+		button:Hide()
+		button2:Hide()
+	end
+end
+K.Mail_Apply = ApplyEnhancedMail
+ApplyEnhancedMail()
 end
 
 local initFrame = CreateFrame("Frame")

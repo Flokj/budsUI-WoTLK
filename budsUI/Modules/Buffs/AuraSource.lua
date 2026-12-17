@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Aura.CastBy ~= true then return end
 
 local format = string.format
 local select = select
@@ -47,6 +46,7 @@ local function coloredName(srcUnit)
 end
 
 local function addAuraSource(self, func, unit, index, filter)
+	if C.Aura.CastBy ~= true then return end
 	local _, _, _, _, _, _, _, srcUnit, _, _, spellId = func(unit, index, filter)
 	local showId = C.Tooltip.SpellID and spellId
 	if not srcUnit and not showId then return end

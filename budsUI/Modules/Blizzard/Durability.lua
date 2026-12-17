@@ -105,16 +105,31 @@ local function Durability_Init()
 	updater:RegisterEvent("PLAYER_ENTERING_WORLD")
 	updater:RegisterEvent("UNIT_INVENTORY_CHANGED")
 	updater:SetScript("OnEvent", function(_, _, unit)
+		if C.Blizzard.Durability ~= true then return end
 		if unit and unit ~= "player" then return end
 		Update()
 	end)
-	Update()
+
+	local function ApplyDurability()
+		if C.Blizzard.Durability == true then
+			holder:Show()
+			Update()
+		else
+			holder:Hide()
+		end
+	end
+	K.DurabilityMeter_Apply = ApplyDurability
+	if K.RegisterConfigLive then
+		K.RegisterConfigLive("Blizzard", function()
+			if K.DurabilityMeter_Apply then K.DurabilityMeter_Apply() end
+		end, { options = { Durability = true } })
+	end
+	ApplyDurability()
 end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_LOGIN")
-	if C.Blizzard.Durability ~= true then return end
 	Durability_Init()
 end)

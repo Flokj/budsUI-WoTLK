@@ -6,12 +6,21 @@ if C.PulseCD.Enable ~= true then return end
 -- Based on Doom Cooldown Pulse(by Woffle of Dark Iron, editor Affli)
 local GetTime = GetTime
 local fadeInTime, fadeOutTime, maxAlpha, elapsed, runtimer = 0.5, 0.7, 1, 0, 0
-local animScale, iconSize, holdTime, threshold = C.PulseCD.AnimationScale, C.PulseCD.Size, C.PulseCD.HoldTime, C.PulseCD.Threshold
+local animScale, iconSize, holdTime, threshold
 local cooldowns, animating, watching = {}, {}, {}
 
 local anchor = CreateFrame("Frame", "PulseCDAnchor", UIParent)
-anchor:SetSize(C.PulseCD.Size, C.PulseCD.Size)
 anchor:SetPoint(unpack(C.Position.PulseCooldown))
+
+local function RefreshPulseCD()
+	animScale = C.PulseCD.AnimationScale or 1.4
+	iconSize = C.PulseCD.Size or 36
+	holdTime = C.PulseCD.HoldTime or 0.5
+	threshold = C.PulseCD.Threshold or 1.5
+	anchor:SetSize(iconSize, iconSize)
+end
+K.PulseCD_Refresh = RefreshPulseCD
+RefreshPulseCD()
 
 local frame = CreateFrame("Frame", "PulseCDFrame", anchor)
 frame:SetScript("OnEvent", function(self, event, ...) self[event](self, ...) end)
@@ -195,6 +204,12 @@ SlashCmdList.PulseCD = function()
 	frame:SetScript("OnUpdate", OnUpdate)
 end
 SLASH_PulseCD1 = "/pulsecd"
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("PulseCD", function()
+		if K.PulseCD_Refresh then K.PulseCD_Refresh() end
+	end, { reload = { Enable = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

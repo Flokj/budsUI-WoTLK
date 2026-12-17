@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.Armory ~= true then return end
 
 -- Add Armory link in UnitPopupMenus (It breaks set focus)
 -- Find the Realm and Local
@@ -55,6 +54,7 @@ StaticPopupDialogs.LINK_COPY_DIALOG = {
 
 -- Dropdown menu link
 hooksecurefunc("UnitPopup_OnClick", function(self)
+	if C.Misc.Armory ~= true then return end
 	local dropdownFrame = UIDROPDOWNMENU_INIT_MENU
 	local name = dropdownFrame.name
 	local server = dropdownFrame.server
@@ -85,19 +85,35 @@ hooksecurefunc("UnitPopup_OnClick", function(self)
 end)
 
 UnitPopupButtons["ARMORYLINK"] = {text = L_POPUP_ARMORY, dist = 0, func = UnitPopup_OnClick}
-tinsert(UnitPopupMenus["FRIEND"], #UnitPopupMenus["FRIEND"] - 1, "ARMORYLINK")
-tinsert(UnitPopupMenus["PARTY"], #UnitPopupMenus["PARTY"] - 1, "ARMORYLINK")
-tinsert(UnitPopupMenus["RAID"], #UnitPopupMenus["RAID"] - 1, "ARMORYLINK")
-tinsert(UnitPopupMenus["PLAYER"], #UnitPopupMenus["PLAYER"] - 1, "ARMORYLINK")
 
--- Delete some lines from unit dropdown menu (Broke some line)
-for _, menu in pairs(UnitPopupMenus) do
-	for index = #menu, 1, -1 do
-		if menu[index] == "SET_FOCUS" or menu[index] == "CLEAR_FOCUS" or menu[index] == "MOVE_PLAYER_FRAME" or menu[index] == "MOVE_TARGET_FRAME" or menu[index] == "LARGE_FOCUS" or menu[index] == "MOVE_FOCUS_FRAME" or (menu[index] == "PET_DISMISS" and K.Class == "HUNTER") then
-			remove(menu, index)
+local ARMORY_MENUS = { "FRIEND", "PARTY", "RAID", "PLAYER" }
+local cleanedMenus = false
+local function ApplyArmoryMenu()
+	local enabled = C.Misc.Armory == true
+	for _, name in ipairs(ARMORY_MENUS) do
+		local menu = UnitPopupMenus[name]
+		if menu then
+			for i = #menu, 1, -1 do
+				if menu[i] == "ARMORYLINK" then remove(menu, i) end
+			end
+			if enabled then
+				tinsert(menu, #menu, "ARMORYLINK")
+			end
+		end
+	end
+	if enabled and not cleanedMenus then
+		cleanedMenus = true
+		for _, menu in pairs(UnitPopupMenus) do
+			for index = #menu, 1, -1 do
+				if menu[index] == "SET_FOCUS" or menu[index] == "CLEAR_FOCUS" or menu[index] == "MOVE_PLAYER_FRAME" or menu[index] == "MOVE_TARGET_FRAME" or menu[index] == "LARGE_FOCUS" or menu[index] == "MOVE_FOCUS_FRAME" or (menu[index] == "PET_DISMISS" and K.Class == "HUNTER") then
+					remove(menu, index)
+				end
+			end
 		end
 	end
 end
+K.ArmoryLink_Apply = ApplyArmoryMenu
+ApplyArmoryMenu()
 end
 
 local initFrame = CreateFrame("Frame")

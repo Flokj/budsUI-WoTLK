@@ -754,6 +754,8 @@ local function loadMemory()
 	end
 end
 
+K.RefreshInternalCooldownGear = readPlayer
+
 local driver = CreateFrame("Frame")
 driver:RegisterEvent("PLAYER_LOGIN")
 driver:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -762,6 +764,13 @@ driver:RegisterEvent("UNIT_INVENTORY_CHANGED")
 driver:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 
 driver:SetScript("OnEvent", function(self, event, ...)
+	if event == "PLAYER_LOGIN" then
+		loadMemory()
+		if K.Inspect and K.Inspect.RegisterGearCallback then
+			K.Inspect:RegisterGearCallback(onGearReady)
+		end
+		return
+	end
 	if not C.InternalCooldowns or C.InternalCooldowns.Enable ~= true then
 		return
 	end
@@ -773,10 +782,5 @@ driver:SetScript("OnEvent", function(self, event, ...)
 		onEquipmentChanged(...)
 	elseif event == "UNIT_INVENTORY_CHANGED" then
 		onInventoryChanged(...)
-	elseif event == "PLAYER_LOGIN" then
-		loadMemory()
-		if K.Inspect and K.Inspect.RegisterGearCallback then
-			K.Inspect:RegisterGearCallback(onGearReady)
-		end
 	end
 end)

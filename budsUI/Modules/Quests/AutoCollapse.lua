@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.AutoCollapse ~= true or IsAddOnLoaded("QuestHelper") == true then return end
+if IsAddOnLoaded("QuestHelper") == true then return end
 
 local CreateFrame = CreateFrame
 local IsInInstance = IsInInstance
@@ -11,6 +11,7 @@ local InCombatLockdown = InCombatLockdown
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(self, event)
+	if C.Automation.AutoCollapse ~= true then return end
 	if InCombatLockdown() then
 		return
 	end

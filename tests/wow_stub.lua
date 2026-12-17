@@ -200,7 +200,7 @@ function Frame:Hide()
 end
 function Frame:IsShown() return self.shown end
 function Frame:IsMouseOver() return Test.mouseover == true end
-function Frame:SetValue(value) self.value = value end
+function Frame:SetValue(value) self.__barValue = value end
 function Frame:SetMinMaxValues(min, max) self.minMax = { min, max } end
 function Frame:SetValueStep(step) self.valueStep = step end
 function Frame:SetOrientation(orientation) self.orientation = orientation end
@@ -211,6 +211,7 @@ function Frame:SetScrollChild(child) self.scrollChild = child end
 function Frame:GetScrollChild() return self.scrollChild end
 function Frame:GetThumbTexture() return self.thumbTexture end
 function Frame:GetMinMaxValues() return unpack(self.minMax or { 0, 1 }) end
+function Frame:GetChildren() end
 function Frame:SetMaxLines(value) self.maxLines = value end
 function Frame:GetMaxLines() return self.maxLines end
 function Frame:SetFading(value) self.fading = value end
@@ -255,7 +256,7 @@ function Frame:SetDesaturated(value) self.desaturated = value end
 Frame.GetEffectiveScale = function() return 1 end
 Frame.GetScale = function() return 1 end
 Frame.GetAlpha = function(self) return self.alpha or 1 end
-Frame.GetValue = function(self) return self.value or 0 end
+Frame.GetValue = function(self) return self.__barValue or 0 end
 Frame.GetStatusBarColor = function() return 0.5, 0.5, 0.5 end
 
 UIParent = CreateFrame("Frame", "UIParent")

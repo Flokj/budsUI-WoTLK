@@ -1,6 +1,4 @@
 local K, C, L, _ = select(2, ...):unpack()
-if C.Error.White ~= true and C.Error.Black ~= true then return end
-
 -- All errors on http://wowwiki.wikia.com/wiki/WoW_Constants/Errors
 -- White list errors, that will not be hidden
 K.White_List = {

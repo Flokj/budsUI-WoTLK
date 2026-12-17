@@ -29,7 +29,6 @@ local show_keyring = 0
 local HEARTHSTONE_ID = 6948
 local SORT_MAX_ITERATIONS = 100
 local FRAME_POOL_MAX_SIZE = 120
-local hide_soulbag = C.Bag.HideSoulBag
 
 -- Hide the default free-bag-space option; in 3.3.5 the panel element may not exist, so skip gracefully.
 if InterfaceOptionsDisplayPanelShowFreeBagSpace then
@@ -451,14 +450,12 @@ function Stuffing:SearchUpdate(str)
 						end
 						SetItemButtonDesaturated(b.frame, true)
 						b.frame:SetAlpha(0.2)
-						b.frame:SetBackdropBorderColor(unpack(C.Media.Border_Color))
 					else
 						if minLevel and minLevel > K.Level then
 							_G[b.frame:GetName().."IconTexture"]:SetVertexColor(1, 0.1, 0.1)
 						end
 						SetItemButtonDesaturated(b.frame, false)
 						b.frame:SetAlpha(1)
-						b.frame:SetBackdropBorderColor(0.8, 0.8, 0.3)
 					end
 				end
 			end
@@ -865,7 +862,7 @@ function Stuffing:Layout(lb)
 				self.bags[i] = self:BagNew(i, f)
 			end
 
-			if not (hide_soulbag == true and self.bags[i].bagType == ST_SOULBAG) then
+			if not (C.Bag.HideSoulBag == true and self.bags[i].bagType == ST_SOULBAG) then
 				slots = slots + GetContainerNumSlots(i)
 			end
 		end
@@ -887,7 +884,7 @@ function Stuffing:Layout(lb)
 			self.bags[i] = self:BagNew(i, f)
 			local bagType = self.bags[i].bagType
 
-			if not (hide_soulbag == true and bagType == ST_SOULBAG) then
+			if not (C.Bag.HideSoulBag == true and bagType == ST_SOULBAG) then
 				self.bags[i]:Show()
 				for j = 1, bag_cnt do
 					local b, isnew = self:SlotNew(i, j)
@@ -1813,6 +1810,27 @@ function Stuffing.Menu(self, level)
 	info.tooltipTitle = CLOSE
 	UIDropDownMenu_AddButton(info, level)
 end
+function K.RefreshBagLayout()
+	if not Stuffing or not Stuffing.frame then return end
+	if Stuffing.frame:IsShown() then
+		Stuffing:Layout()
+	end
+	if Stuffing.bankFrame and Stuffing.bankFrame:IsShown() then
+		Stuffing:Layout(true)
+	end
+	if Stuffing.buttons then
+		for _, v in ipairs(Stuffing.buttons) do
+			Stuffing:SlotUpdate(v)
+		end
+	end
+end
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Bag", function()
+		if K.RefreshBagLayout then K.RefreshBagLayout() end
+	end, { reload = { Enable = true } })
+end
+
 -- ADDON_LOADED("budsUI") fired before PLAYER_LOGIN; init the bags now.
 Stuffing:ADDON_LOADED("budsUI")
 end

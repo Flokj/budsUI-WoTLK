@@ -230,11 +230,17 @@ function ns.Set(entry, value)
 		end
 	end
 
+	local live = false
+	if K.NotifyConfigChange then
+		live = K.NotifyConfigChange(group, option, key, value) and true or false
+	end
+
 	if entry.apply then
 		pcall(entry.apply, value)
-	elseif entry.reload then
+	elseif entry.reload and not live then
 		ns.FlagReload()
 	end
+	if K.RefreshMoversVisibility then K.RefreshMoversVisibility() end
 end
 
 -- Defaults / modified tracking (pristine snapshot lives in K.ConfigDefaults)

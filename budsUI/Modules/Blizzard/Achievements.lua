@@ -33,9 +33,24 @@ local function Reanchor()
 	end
 end
 
+local originalFixAnchors = AlertFrame_FixAnchors
+local function ApplyAchievements()
+	if C.Blizzard.MoveAchievements == true then
+		AlertFrame_FixAnchors = Reanchor
+	else
+		AlertFrame_FixAnchors = originalFixAnchors
+		if originalFixAnchors then pcall(originalFixAnchors) end
+	end
+end
+K.AchievementsMove_Apply = ApplyAchievements
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Blizzard", function()
+		if K.AchievementsMove_Apply then K.AchievementsMove_Apply() end
+	end, { options = { MoveAchievements = true } })
+end
+
 local achframe = CreateFrame("Frame", nil, UIParent)
 achframe:RegisterEvent("VARIABLES_LOADED")
 achframe:SetScript("OnEvent", function()
-	if C.Blizzard.MoveAchievements ~= true then return end
-	AlertFrame_FixAnchors = Reanchor
+	ApplyAchievements()
 end)

@@ -12,7 +12,6 @@ local GetNumShapeshiftForms = GetNumShapeshiftForms
 local GetShapeshiftFormInfo = GetShapeshiftFormInfo
 local hooksecurefunc = hooksecurefunc
 
-if C.ActionBar.StanceBarHide then ShiftHolder:Hide() return end
 
 -- Setup Shapeshift Bar by Tukz
 local bar = CreateFrame("Frame", "UIShapeShift", ShiftHolder, "SecureHandlerStateTemplate")
@@ -47,6 +46,32 @@ local function updateSize(numForms)
 end
 K.UpdateMoverSize = updateSize
 
+local function layoutButtons()
+	local horizontal = C.ActionBar.StanceBarHorizontal == true
+	local space = C.ActionBar.ButtonSpace
+	for i = 1, NUM_SHAPESHIFT_SLOTS do
+		local button = _G["ShapeshiftButton"..i]
+		button:ClearAllPoints()
+		if button:GetParent() ~= bar then
+			button:SetParent(bar)
+		end
+		if i == 1 then
+			if horizontal then
+				button:SetPoint("BOTTOMLEFT", ShiftHolder, "BOTTOMLEFT", 0, 0)
+			else
+				button:SetPoint("TOPLEFT", ShiftHolder, "TOPLEFT", 0, 0)
+			end
+		else
+			local previous = _G["ShapeshiftButton"..i-1]
+			if horizontal then
+				button:SetPoint("LEFT", previous, "RIGHT", space, 0)
+			else
+				button:SetPoint("TOP", previous, "BOTTOM", 0, -space)
+			end
+		end
+	end
+end
+
 local function updateForms()
 	if InCombatLockdown() then
 		bar:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -54,6 +79,7 @@ local function updateForms()
 	end
 	bar:UnregisterEvent("PLAYER_REGEN_ENABLED")
 	updateSize(GetNumShapeshiftForms())
+	layoutButtons()
 	for i = 1, NUM_SHAPESHIFT_SLOTS do
 		local button = _G["ShapeshiftButton"..i]
 		local _, name = GetShapeshiftFormInfo(i)
@@ -66,6 +92,16 @@ local function updateForms()
 	K.ShiftBarUpdate()
 end
 
+function K.ActionBarLayoutStance(live)
+	if C.ActionBar.StanceBarHide then
+		ShiftHolder:Hide()
+		return
+	end
+	if not ShiftHolder:IsShown() then ShiftHolder:Show() end
+	if K.ActionBarPositionShiftHolder then K.ActionBarPositionShiftHolder() end
+	updateForms()
+end
+
 
 bar:RegisterEvent("PLAYER_ENTERING_WORLD")
 bar:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
@@ -75,25 +111,7 @@ bar:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
 bar:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
 bar:SetScript("OnEvent", function(self, event, ...)
 	if event == "PLAYER_LOGIN" then
-		for i = 1, NUM_SHAPESHIFT_SLOTS do
-			local button = _G["ShapeshiftButton"..i]
-			button:ClearAllPoints()
-			button:SetParent(self)
-			if i == 1 then
-				if C.ActionBar.StanceBarHorizontal == true then
-					button:SetPoint("BOTTOMLEFT", ShiftHolder, "BOTTOMLEFT", 0, 0)
-				else
-					button:SetPoint("TOPLEFT", ShiftHolder, "TOPLEFT", 0, 0)
-				end
-			else
-				local previous = _G["ShapeshiftButton"..i-1]
-				if C.ActionBar.StanceBarHorizontal == true then
-					button:SetPoint("LEFT", previous, "RIGHT", C.ActionBar.ButtonSpace, 0)
-				else
-					button:SetPoint("TOP", previous, "BOTTOM", 0, -C.ActionBar.ButtonSpace)
-				end
-			end
-		end
+		layoutButtons()
 		RegisterStateDriver(self, "visibility", States[K.Class] or "hide")
 		local function movestance()
 			if not InCombatLockdown() then

@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/Minimap.lua
+﻿-- budsUI_Config :: Pages/Minimap.lua
 
 local _, ns = ...
 
@@ -31,11 +31,6 @@ ns.RegisterPage({
 			type = "toggle",
 			desc = "Collect most minimap buttons in one line.",
 			enabledBy = "Minimap.Enable",
-		}),
-		T("CollectDelay", "Collect delay", {
-			type = "number", min = 0, max = 30, step = 1, unit = "s", advanced = true,
-			enabledBy = "Minimap.CollectButtons",
-			desc = "Delay before minimap buttons are collected.",
 		}),
 		T("CDR", L_GUI_MINIMAP_CDR or "Raid cooldown", {
 			type = "toggle",

@@ -34,7 +34,7 @@ ns.RegisterPage({
 			desc = "Show standalone durability meter.",
 		}),
 		T("EnhanceProfessions", L_GUI_BLIZZARD_ENHANCE_PROFESSIONS or "Enhanced professions", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Enhanced profession window (double-wide, more recipes).",
 		}),
 		T("ProfessionTabs", L_GUI_BLIZZARD_PROFESSION_TABS or "Profession switch tabs", {
@@ -46,7 +46,7 @@ ns.RegisterPage({
 			end,
 		}),
 		T("EnhanceTrainers", L_GUI_BLIZZARD_ENHANCE_TRAINERS or "Enhanced trainers", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Enhanced trainer window (double-wide, more skills).",
 		}),
 		T("TrainAllButton", L_GUI_BLIZZARD_TRAIN_ALL or "Train All button", {
@@ -63,7 +63,7 @@ ns.RegisterPage({
 			desc = "Display reputation rewards for quests.",
 		}),
 		T("SpellBook", L_GUI_BLIZZARD_SPELLBOOK or "Spellbook", {
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Replaces the spellbook: all tabs + pet book in one window, 4 columns, search, hide passive",
 		}),
 		T("SpellBookHidePassive", L_SPELLBOOK_HIDE_PASSIVE or "Hide passive abilities", {

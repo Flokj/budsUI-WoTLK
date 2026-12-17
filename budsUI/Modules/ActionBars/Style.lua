@@ -39,31 +39,38 @@ local function StyleNormalButton(self)
 
 	if macroName then
 		if C.ActionBar.Macro == true then
+			macroName.Show = nil
 			macroName:SetFont(C.Media.Font, C.Media.Font_Size, C.Media.Font_Style)
 			macroName:ClearAllPoints()
 			macroName:SetPoint("BOTTOM", 1, 1)
 			macroName:SetVertexColor(1, 0.82, 0, 1)
+			macroName:Show()
 		else
 			macroName:SetText("")
-			macroName:Kill()
+			macroName:Hide()
 		end
 	end
 
 	if hotkey then
 		if C.ActionBar.Hotkey then
+			hotkey.Show = nil
 			hotkey:SetFont(C.Media.Font, C.Media.Font_Size, C.Media.Font_Style)
+			hotkey:ClearAllPoints()
+			hotkey:SetPoint("TOPRIGHT", 0, -2)
 			hotkey.ClearAllPoints = K.Noop
 			hotkey.SetPoint = K.Noop
+			hotkey:Show()
 		else
 			hotkey:SetText("")
-			hotkey:Kill()
+			hotkey:Hide()
 		end
 	end
 
+	if not InCombatLockdown() and self:GetHeight() ~= C.ActionBar.ButtonSize then
+		self:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
+	end
+
 	if not button.isSkinned then
-		if self:GetHeight() ~= C.ActionBar.ButtonSize and not InCombatLockdown() then
-			self:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
-		end
 		button:CreateBackdrop()
 		button.backdrop:SetOutside()
 
@@ -105,27 +112,30 @@ local function StyleSmallButton(normal, button, icon, name, pet)
 	flash:SetTexture(204/255, 204/255, 204/255, 0.5)
 	flash:SetInside()
 
+	local size = C.ActionBar.ButtonSize
+	if button:GetHeight() ~= size then
+		button:SetSize(size, size)
+	end
+	if pet then
+		local autocast = _G[name.."AutoCastable"]
+		autocast:SetSize((size * 2) - 10, (size * 2) - 10)
+		autocast:ClearAllPoints()
+		autocast:SetPoint("CENTER", button, 0, 0)
+
+		local shine = _G[name.."Shine"]
+		shine:SetSize(size, size)
+
+		local cooldown = _G[name.."Cooldown"]
+		cooldown:SetSize(size - 2, size - 2)
+	end
+
 	if not button.isSkinned then
-		button:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
 		button:CreateBackdrop()
 		button.backdrop:SetOutside()
 
 		icon:SetTexCoord(unpack(K.TexCoords))
 		icon:SetInside()
 		icon:SetDrawLayer("BORDER", 7)
-
-		if pet then
-			local autocast = _G[name.."AutoCastable"]
-			autocast:SetSize((C.ActionBar.ButtonSize * 2) - 10, (C.ActionBar.ButtonSize * 2) - 10)
-			autocast:ClearAllPoints()
-			autocast:SetPoint("CENTER", button, 0, 0)
-
-			local shine = _G[name.."Shine"]
-			shine:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
-
-			local cooldown = _G[name.."Cooldown"]
-			cooldown:SetSize(C.ActionBar.ButtonSize - 2, C.ActionBar.ButtonSize - 2)
-		end
 
 		button.isSkinned = true
 	end
@@ -162,6 +172,12 @@ end
 
 local function UpdateHotkey(button, type)
 	local hotkey = _G[button:GetName() .. "HotKey"]
+	if not hotkey then return end
+	if C.ActionBar.Hotkey ~= true then
+		hotkey:SetText("")
+		hotkey:Hide()
+		return
+	end
 	local text = hotkey:GetText()
 	local indicator = _G["RANGE_INDICATOR"]
 
@@ -253,6 +269,52 @@ do
 end
 
 hooksecurefunc("ActionButton_Update", StyleNormalButton)
-if C.ActionBar.Hotkey == true then
-	hooksecurefunc("ActionButton_UpdateHotkeys", UpdateHotkey)
+hooksecurefunc("ActionButton_UpdateHotkeys", UpdateHotkey)
+
+local restyleNames = {
+	"ActionButton",
+	"BonusActionButton",
+	"MultiBarBottomLeftButton",
+	"MultiBarBottomRightButton",
+	"MultiBarLeftButton",
+	"MultiBarRightButton",
+}
+
+function K.ActionBarRestyle()
+	for _, base in ipairs(restyleNames) do
+		for i = 1, 12 do
+			local button = _G[base..i]
+			if button then
+				StyleNormalButton(button)
+			end
+		end
+	end
+	K.StyleShift()
+	K.StylePet()
+end
+
+function K.ActionBarRelabel()
+	for _, base in ipairs(restyleNames) do
+		for i = 1, 12 do
+			local button = _G[base..i]
+			if button then
+				if ActionButton_Update then
+					ActionButton_Update(button)
+				end
+				if ActionButton_UpdateHotkeys then
+					ActionButton_UpdateHotkeys(button, button.buttonType)
+				end
+			end
+		end
+	end
+	for i = 1, 10 do
+		local pet = _G["PetActionButton"..i]
+		if pet and PetActionBar_Update then
+			PetActionBar_Update()
+			break
+		end
+	end
+	if ShiftBarUpdate then
+		ShiftBarUpdate()
+	end
 end

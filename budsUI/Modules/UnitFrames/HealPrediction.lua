@@ -789,7 +789,7 @@ local function applyColors(bar)
 end
 
 local function onSizeChanged(bar)
-	if bar.prediction.active then
+	if bar.prediction and bar.prediction.active then
 		layout(bar)
 	end
 end
@@ -889,8 +889,13 @@ local function applyConfig()
 	end
 end
 
--- budsUI has no config-watch framework; apply once at load (C is fully
--- built by now) and expose ApplyConfig for a later reload path.
+function Prediction.ResetBars()
+	for i = 1, #bars do
+		bars[i].prediction = nil
+	end
+	wipe(bars)
+end
+
 function Prediction.ApplyConfig()
 	applyConfig()
 end

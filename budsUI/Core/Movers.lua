@@ -529,7 +529,27 @@ end
 
 function K.CreateMover(frame, key, label, defaultPoint, width, height, attachPoint)
 	if not frame or not key then return end
-	if movers[key] then return movers[key] end
+	local existing = movers[key]
+	if existing then
+		if width then existing:SetWidth(width) end
+		if height then existing:SetHeight(height) end
+		if defaultPoint and defaultPoint[1] then
+			existing.moverDefault = { defaultPoint[1], defaultPoint[2] or UIParent, defaultPoint[3] or defaultPoint[1], defaultPoint[4] or 0, defaultPoint[5] or 0 }
+		end
+		if label then existing.moverLabel = label end
+		existing.owner = frame
+		RestorePosition(existing)
+		frame.budsUI_Mover = existing
+		local anchor = attachPoint or "TOPLEFT"
+		if InCombatLockdown() then
+			pendingAnchors[frame] = anchor
+			anchorFlusher:RegisterEvent("PLAYER_REGEN_ENABLED")
+		else
+			frame:ClearAllPoints()
+			frame:SetPoint(anchor, existing, anchor, 0, 0)
+		end
+		return existing
+	end
 
 	local mover = CreateFrame("Frame", "budsUI_Mover_" .. key, UIParent)
 	mover:SetWidth(width or frame:GetWidth() or 100)
@@ -543,6 +563,7 @@ function K.CreateMover(frame, key, label, defaultPoint, width, height, attachPoi
 	mover:Hide()
 
 	mover.moverKey = key
+	mover.owner = frame
 	if defaultPoint and defaultPoint[1] then
 		mover.moverDefault = { defaultPoint[1], defaultPoint[2] or UIParent, defaultPoint[3] or defaultPoint[1], defaultPoint[4] or 0, defaultPoint[5] or 0 }
 	else
@@ -960,6 +981,127 @@ local function BuildPanel()
 	return panel
 end
 
+local FILGER_ANCHORS = {
+	SPECIAL_P_BUFF_ICON_Anchor = true,
+	budsUI_COOLDOWN_Anchor = true,
+	budsUI_PVE_PVP_CC_Anchor = true,
+	budsUI_PVE_PVP_DEBUFF_Anchor = true,
+	budsUI_P_BUFF_ICON_Anchor = true,
+	budsUI_P_PROC_ICON_Anchor = true,
+	budsUI_T_BUFF_Anchor = true,
+	budsUI_T_DEBUFF_ICON_Anchor = true,
+	budsUI_T_DE_BUFF_BAR_Anchor = true,
+}
+
+local UNIT_MOVER_KEYS = {
+	PlayerFrame = "Player",
+	TargetFrame = "Target",
+	TargetOfTargetFrame = "TargetOfTarget",
+	PetFrame = "Pet",
+	FocusFrame = "Focus",
+	FocusTargetFrame = "FocusTarget",
+}
+
+local CASTBAR_MOVER_KEYS = {
+	PlayerCastbar = "Player",
+	TargetCastbar = "Target",
+	FocusCastbar = "Focus",
+}
+
+local function MoverIsActive(mover)
+	if mover.moverVisible then return mover.moverVisible(mover) ~= false end
+	local key = mover.moverKey
+	if not key then return true end
+
+	local ab = C.ActionBar
+	if key == "ActionBarAnchor" or key == "TotemBar" then
+		return ab and ab.Enable == true
+	elseif key == "Bar3Holder" then
+		return ab and ab.Enable == true and (ab.RightBars or 0) >= 1
+	elseif key == "Bar4Holder" then
+		return ab and ab.Enable == true and (ab.RightBars or 0) >= 2
+	elseif key == "RightActionBarAnchor" then
+		return ab and ab.Enable == true and (ab.RightBars or 0) >= 3
+	elseif key == "PetActionBarAnchor" then
+		return ab and ab.Enable == true and ab.PetBarHide ~= true
+	elseif key == "ShiftHolder" then
+		return ab and ab.Enable == true and ab.StanceBarHide ~= true
+	end
+
+	local uf = C.Unitframe
+	local unitKey = UNIT_MOVER_KEYS[key]
+	if unitKey then
+		return uf and uf.Enable == true and uf[unitKey] ~= nil and uf[unitKey].Enable == true
+	end
+	local castUnit = CASTBAR_MOVER_KEYS[key]
+	if castUnit then
+		return uf and uf.Enable == true and uf.Castbar and uf.Castbar.Enable == true
+			and uf[castUnit] ~= nil and uf[castUnit].Enable == true
+	end
+	if key == "PartyFrames" then
+		return uf and uf.Enable == true and uf.Party and uf.Party.Enable == true
+	elseif key == "RaidFrames" then
+		return uf and uf.Enable == true and uf.Raid and uf.Raid.Enable == true
+	elseif key == "BossFrames" then
+		return uf and uf.Enable == true and uf.Boss and uf.Boss.Enable == true
+	elseif key == "ClassPower" then
+		return uf and uf.Enable == true and uf.Player and uf.Player.Enable == true and uf.Player.ClassPower == true
+	end
+
+	if key == "PlayerProcICD" then
+		local icd = C.InternalCooldowns
+		return icd and icd.Enable == true and icd.Player == true and icd.PlayerDetached == true
+	elseif FILGER_ANCHORS[key] then
+		return C.Filger and C.Filger.Enable == true
+	elseif key == "MinimapAnchor" then
+		return C.Minimap and C.Minimap.Enable ~= false
+	elseif key == "BuffsAnchor" then
+		return C.Aura and C.Aura.Enable == true
+	elseif key == "ChatFrame1" or key == "KkthnxUI_ChatBar" then
+		return C.Chat and C.Chat.Enable == true and (key ~= "KkthnxUI_ChatBar" or C.Chat.ChatBar == true)
+	elseif key == "CaptureBarAnchor" then
+		return C.Blizzard and C.Blizzard.CaptureBar == true
+	elseif key == "Durability" then
+		return C.Blizzard and C.Blizzard.Durability == true
+	elseif key == "AchievementAnchor" then
+		return C.Blizzard and C.Blizzard.MoveAchievements == true
+	elseif key == "LootRollAnchor" then
+		return C.Loot and C.Loot.Enable == true and C.Loot.GroupLoot == true
+	elseif key == "PulseCDAnchor" then
+		return C.PulseCD and C.PulseCD.Enable == true
+	elseif key == "TooltipAnchor" then
+		return C.Tooltip and C.Tooltip.Enable == true
+	elseif key == "CombatAlert" then
+		return C.Misc and C.Misc.CombatAlert == true
+	elseif key == "DeathRecap" then
+		return C.Misc and C.Misc.DeathRecap == true
+	elseif key == "SoloQueue" then
+		return C.Misc and C.Misc.SoloQueue == true
+	elseif key == "CombatText" then
+		return C.CombatText and C.CombatText.Enable == true
+	elseif key == "ThreatMeter" then
+		return C.ThreatMeter and C.ThreatMeter.Enable == true
+	end
+	return true
+end
+
+local function ApplyMoverVisibility(mover)
+	local active = MoverIsActive(mover)
+	mover:EnableMouse(editing and active)
+	if editing and active then mover:Show() else mover:Hide() end
+	if not active and popup and popupTarget == mover then
+		popup:Hide()
+	end
+	return active
+end
+
+function K.RefreshMoversVisibility()
+	if not editing then return end
+	for _, mover in ipairs(moverOrder) do
+		ApplyMoverVisibility(mover)
+	end
+end
+
 function K.ToggleMovers(show)
 	if show == nil then show = not editing end
 	if show and InCombatLockdown() then
@@ -971,8 +1113,7 @@ function K.ToggleMovers(show)
 	editing = show
 
 	for _, mover in ipairs(moverOrder) do
-		mover:EnableMouse(show)
-		if show then mover:Show() else mover:Hide() end
+		ApplyMoverVisibility(mover)
 		if not show then
 			if mover.EnableKeyboard then mover:EnableKeyboard(false) end
 			mover:SetScript("OnKeyDown", nil)

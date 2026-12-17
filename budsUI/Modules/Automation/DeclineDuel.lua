@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.DeclineDuel ~= true then return end
 
 local format = string.format
 local CreateFrame = CreateFrame
@@ -12,6 +11,7 @@ local Disable = false
 local DeclineDuel = CreateFrame("Frame")
 DeclineDuel:RegisterEvent("DUEL_REQUESTED")
 DeclineDuel:SetScript("OnEvent", function(self, event, name)
+	if C.Automation.DeclineDuel ~= true then return end
 	if Disable == true then return end
 	if event == "DUEL_REQUESTED" then
 		CancelDuel()

@@ -176,6 +176,8 @@ if C.Tooltip.HealthValue == true then
 			self.text:Hide()
 		end
 	end
+elseif self.text then
+	self.text:Hide()
 end
 end)
 
@@ -343,25 +345,24 @@ GameTooltip:HookScript("OnTooltipSetUnit", function(self)
 end)
 
 -- Adds guild rank to tooltips(GuildRank by Meurtcriss)
-if C.Tooltip.Rank == true then
-	GameTooltip:HookScript("OnTooltipSetUnit", function(self, ...)
-		-- Get the unit
-		local _, unit = self:GetUnit()
-		if not unit then
-			local mFocus = GetMouseFocus()
-			if mFocus and mFocus.unit then
-				unit = mFocus.unit
-			end
+GameTooltip:HookScript("OnTooltipSetUnit", function(self, ...)
+	if C.Tooltip.Rank ~= true then return end
+	-- Get the unit
+	local _, unit = self:GetUnit()
+	if not unit then
+		local mFocus = GetMouseFocus()
+		if mFocus and mFocus.unit then
+			unit = mFocus.unit
 		end
-		-- Get and display guild rank
-		if UnitIsPlayer(unit) then
-			local guildName, guildRank = GetGuildInfo(unit)
-			if guildName then
-				self:AddLine(RANK..": |cffffffff"..guildRank.."|r")
-			end
+	end
+	-- Get and display guild rank
+	if UnitIsPlayer(unit) then
+		local guildName, guildRank = GetGuildInfo(unit)
+		if guildName then
+			self:AddLine(RANK..": |cffffffff"..guildRank.."|r")
 		end
-	end)
-end
+	end
+end)
 
 local BorderColor = function(self)
 	local GMF = GetMouseFocus()
@@ -449,18 +450,28 @@ Tooltip:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_ENTERING_WORLD")
 	self:SetScript("OnEvent", nil)
 
-	if C.Tooltip.HideButtons == true then
-		local CombatHideActionButtonsTooltip = function(self)
-			if not IsShiftKeyDown() then
-				self:Hide()
-			end
+	local CombatHideActionButtonsTooltip = function(self)
+		if C.Tooltip.HideButtons == true and not IsShiftKeyDown() then
+			self:Hide()
 		end
-
-		hooksecurefunc(GameTooltip, "SetAction", CombatHideActionButtonsTooltip)
-		hooksecurefunc(GameTooltip, "SetPetAction", CombatHideActionButtonsTooltip)
-		hooksecurefunc(GameTooltip, "SetShapeshift", CombatHideActionButtonsTooltip)
 	end
+	hooksecurefunc(GameTooltip, "SetAction", CombatHideActionButtonsTooltip)
+	hooksecurefunc(GameTooltip, "SetPetAction", CombatHideActionButtonsTooltip)
+	hooksecurefunc(GameTooltip, "SetShapeshift", CombatHideActionButtonsTooltip)
 end)
+
+function K.TooltipApplyScale()
+	for _, tt in pairs(Tooltips) do
+		tt:SetScale(C.Tooltip.Scale or 1)
+	end
+end
+K.TooltipApplyScale()
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Tooltip", function()
+		if K.TooltipApplyScale then K.TooltipApplyScale() end
+	end, { reload = { Enable = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

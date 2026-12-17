@@ -117,6 +117,15 @@ local function RepaintNow()
 	UpdateButtons(true)
 end
 
+function K.ActionBarRefreshRange()
+	COLORS.OOR = C.ActionBar.OutOfRange
+	COLORS.OOM = C.ActionBar.OutOfMana
+	for i = 1, #buttons do
+		buttons[i].colorKind = nil
+	end
+	RepaintNow()
+end
+
 local listener = CreateFrame("Frame")
 
 listener:RegisterEvent("PLAYER_TARGET_CHANGED")

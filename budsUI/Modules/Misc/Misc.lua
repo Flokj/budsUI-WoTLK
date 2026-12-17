@@ -169,10 +169,17 @@ LFDParentFrame:HookScript("OnShow", function()
 end)
 
 -- Disable Boss Emotes (all zones at once).
-if C.Misc.BGSpam == true then
-	RaidBossEmoteFrame:UnregisterEvent("RAID_BOSS_EMOTE")
-	RaidBossEmoteFrame:SetAlpha(0)
+local function ApplyBGSpam()
+	if C.Misc.BGSpam == true then
+		RaidBossEmoteFrame:UnregisterEvent("RAID_BOSS_EMOTE")
+		RaidBossEmoteFrame:SetAlpha(0)
+	else
+		RaidBossEmoteFrame:RegisterEvent("RAID_BOSS_EMOTE")
+		RaidBossEmoteFrame:SetAlpha(1)
+	end
 end
+K.ApplyBGSpam = ApplyBGSpam
+ApplyBGSpam()
 
 -- Undress button in auction dress-up frame(by Nefarion)
 local strip = CreateFrame("Button", "DressUpFrameUndressButton", DressUpFrame, "UIPanelButtonTemplate")
@@ -394,6 +401,7 @@ local function applyMicroFade(instant)
 		fadeGroup(target)
 	end
 end
+K.ApplyMicroMenuFade = function() applyMicroFade(true) end
 applyMicroFade(true)
 
 for _, frame in ipairs(fadeFrames) do
@@ -425,3 +433,23 @@ moverWait:SetScript("OnUpdate", function()
 		WORLD_STATE_WIDTH, WORLD_STATE_ROW * 2)
 	moverWait:SetScript("OnUpdate", nil)
 end)
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Misc", function(option)
+		if K.ApplyZoneText then K.ApplyZoneText() end
+		if K.ApplyBGSpam then K.ApplyBGSpam() end
+		if K.ApplyMicroMenuFade then K.ApplyMicroMenuFade() end
+		if K.ItemLevel_Apply then K.ItemLevel_Apply() end
+		if K.AlreadyKnown_Apply then K.AlreadyKnown_Apply() end
+		if K.Mail_Apply then K.Mail_Apply() end
+		if K.HatTrick_Apply then K.HatTrick_Apply() end
+		if K.Durability_Apply then K.Durability_Apply() end
+		if K.AFKSpin_Apply then K.AFKSpin_Apply() end
+		if K.PvPTimer_Apply then K.PvPTimer_Apply() end
+		if K.ArmoryLink_Apply then K.ArmoryLink_Apply() end
+		if K.UpdateDeathRecapConfig then K.UpdateDeathRecapConfig() end
+		if K.SoloQueue_Apply then K.SoloQueue_Apply() end
+	end, { reload = { SpeedyLoad = true } })
+
+	K.RegisterConfigLive("Macros", function() end, { reload = { enabled = true } })
+end

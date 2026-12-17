@@ -142,6 +142,19 @@ MinimapBackdrop:SetOutside(Minimap, 4, 4)
 -- Set Square Map View
 Minimap:SetMaskTexture(C.Media.Blank)
 MinimapBorder:Hide()
+
+function K.MinimapApplySize()
+	local size = C.Minimap.Size or 180
+	MinimapAnchor:SetSize(size, size)
+	Minimap:SetSize(size, size)
+end
+K.MinimapApplySize()
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Minimap", function()
+		if K.MinimapApplySize then K.MinimapApplySize() end
+	end, { reload = { Enable = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

@@ -246,6 +246,12 @@ eventFrame:SetScript("OnEvent", function(self, event)
 	end
 end)
 
+K.ActionBarLayoutTotem = function()
+	if not bar then return end
+	if layoutButtons then layoutButtons() end
+	if layoutFlyout then layoutFlyout() end
+end
+
 local function InitTotemBar()
 	bar = MultiCastActionBarFrame
 	if not bar then return end

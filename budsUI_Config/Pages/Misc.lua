@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/Misc.lua
+﻿-- budsUI_Config :: Pages/Misc.lua
 
 local _, ns = ...
 
@@ -187,7 +187,7 @@ ns.RegisterPage({
 		{ header = L_GUI_MISC_MACROS or "Macros" },
 		{
 			group = "Macros", option = "enabled", label = L_GUI_MISC_MACROS or "Macro manager",
-			type = "toggle",
+			type = "toggle", reload = true,
 			desc = "Replaces the /macro window: macros of any length, syntax and error highlighting, key bindings right in the window. /macro or /macros opens it.",
 		},
 		{

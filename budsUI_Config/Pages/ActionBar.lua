@@ -1,4 +1,4 @@
--- budsUI_Config :: Pages/ActionBar.lua
+﻿-- budsUI_Config :: Pages/ActionBar.lua
 
 local _, ns = ...
 
@@ -23,15 +23,15 @@ ns.RegisterPage({
 		}),
 		{ header = "Bars" },
 		T("BottomBars", L_GUI_ACTIONBAR_BOTTOMBARS or "Bottom bars", {
-			type = "number", min = 1, max = 3, step = 1, reload = true,
+			type = "number", min = 1, max = 3, step = 1,
 			desc = "Number of action bars on the bottom (1, 2 or 3).",
 		}),
 		T("RightBars", L_GUI_ACTIONBAR_RIGHTBARS or "Right bars", {
-			type = "number", min = 0, max = 3, step = 1, reload = true,
-			desc = "Number of action bars on the right (0, 1, 2 or 3).",
+			type = "number", min = 0, max = 2, step = 1,
+			desc = "Number of action bars on the right (0, 1 or 2).",
 		}),
 		T("SplitBars", L_GUI_ACTIONBAR_SPLIT_BARS or "Split fifth bar", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Split the fifth bar on two bars of 6 buttons.",
 		}),
 		T("ButtonSize", L_GUI_ACTIONBAR_BUTTON_SIZE or "Button size", {
@@ -62,12 +62,11 @@ ns.RegisterPage({
 			type = "toggle",
 		}),
 		T("PetBarHorizontal", L_GUI_ACTIONBAR_PETBAR_HORIZONTAL or "Horizontal pet bar", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Pet bar layout: on = horizontal, off = vertical (the mover resizes with it).",
 		}),
 		T("PetBarScale", L_GUI_ACTIONBAR_PETBAR_SCALE or "Pet bar scale", {
 			type = "number", min = 0.5, max = 1.5, step = 0.05, percent = true,
-			reload = true,
 			desc = "Scale of the pet action bar. The mover frame matches it.",
 			disabled = function() return ns.Get({ group = "ActionBar", option = "PetBarHide" }) end,
 		}),
@@ -79,15 +78,15 @@ ns.RegisterPage({
 		}),
 		{ header = "Totem bar" },
 		T("TotemButtonSize", L_GUI_ACTIONBAR_TOTEM_SIZE or "Totem button size", {
-			type = "number", min = 20, max = 50, step = 1, reload = true,
+			type = "number", min = 20, max = 50, step = 1,
 			desc = "Size of the main totem bar buttons.",
 		}),
 		T("TotemButtonSpace", L_GUI_ACTIONBAR_TOTEM_SPACE or "Totem button space", {
-			type = "number", min = 1, max = 10, step = 1, reload = true,
+			type = "number", min = 1, max = 10, step = 1,
 			desc = "Space between totem bar buttons.",
 		}),
 		T("TotemColumns", L_GUI_ACTIONBAR_TOTEM_COLUMNS or "Totem bar columns", {
-			type = "number", min = 1, max = 6, step = 1, reload = true,
+			type = "number", min = 1, max = 6, step = 1,
 			desc = "Number of buttons per row (6 = horizontal, 1 = vertical).",
 		}),
 		T("TotemFlyoutSize", L_GUI_ACTIONBAR_TOTEM_FLYOUT_SIZE or "Flyout button size", {

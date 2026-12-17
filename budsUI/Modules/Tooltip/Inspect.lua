@@ -1,5 +1,4 @@
 local K, C = select(2, ...):unpack()
-if (C.Tooltip.Enable ~= true or C.Tooltip.Talents ~= true) and (not C.InternalCooldowns or C.InternalCooldowns.Enable ~= true) then return end
 
 -- FrostAtomUI's serialized inspect queue, adapted to budsUI's engine.
 -- Publishes talent and gear callbacks.

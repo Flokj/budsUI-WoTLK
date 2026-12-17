@@ -376,6 +376,10 @@ function Filger:DisplayActives()
 			bar:EnableMouse(true)
 			bar:SetScript("OnEnter", Filger.TooltipOnEnter)
 			bar:SetScript("OnLeave", Filger.TooltipOnLeave)
+		else
+			bar:EnableMouse(false)
+			bar:SetScript("OnEnter", nil)
+			bar:SetScript("OnLeave", nil)
 		end
 		bar:SetWidth(self.IconSize or 37)
 		bar:SetHeight(self.IconSize or 37)
@@ -391,6 +395,7 @@ function Filger:DisplayActives()
 end
 
 function Filger:OnEvent(event, unit)
+	if C.Filger.TestMode then return end
 	if event == "SPELL_UPDATE_COOLDOWN" or event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" or event == "PLAYER_ENTERING_WORLD" or event == "UNIT_AURA" and (unit == "target" or unit == "player" or unit == "pet" or unit == "focus") then
 		local needUpdate = false
 		local id = self.Id
@@ -504,6 +509,28 @@ function Filger:OnEvent(event, unit)
 	end
 end
 
+Filger.frames = {}
+
+local function PopulateTestMode(frame)
+	local list = frame.Data
+	frame.actives = {}
+	local maxIcons = math.min(C.Filger.MaxTestIcon or 5, #list)
+	for j = 1, maxIcons do
+		local data = list[j]
+		local name, icon
+		if data.spellID then
+			name, _, icon = GetSpellInfo(data.spellID)
+		elseif data.slotID then
+			local slotLink = GetInventoryItemLink("player", data.slotID)
+			if slotLink then
+				name, _, _, _, _, _, _, _, _, icon = GetItemInfo(slotLink)
+			end
+		end
+		frame.actives[j] = {data = data, name = name, icon = icon, count = 9, start = 0, duration = 0, spid = data.spellID or data.slotID}
+	end
+	frame.__testActive = true
+end
+
 if C["filger_spells"] and C["filger_spells"]["ALL"] then
 	if not C["filger_spells"][K.Class] then
 		C["filger_spells"][K.Class] = {}
@@ -589,38 +616,103 @@ if C["filger_spells"] and C["filger_spells"][K.Class] then
 		frame.BarWidth = data.BarWidth or 186
 		frame.Position = data.Position or "CENTER"
 		frame:SetPoint(unpack(data.Position))
+		frame.Data = data
+		Filger.frames[i] = frame
+
+		for j = 1, #C["filger_spells"][K.Class][i], 1 do
+			local entry = C["filger_spells"][K.Class][i][j]
+			if entry.filter == "CD" then
+				frame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
+				break
+			end
+		end
+		frame:RegisterEvent("UNIT_AURA")
+		frame:RegisterEvent("PLAYER_FOCUS_CHANGED")
+		frame:RegisterEvent("PLAYER_TARGET_CHANGED")
+		frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+		frame:SetScript("OnEvent", Filger.OnEvent)
 
 		if C.Filger.TestMode then
-			frame.actives = {}
-			for j = 1, math.min(C.Filger.MaxTestIcon, #C["filger_spells"][K.Class][i]), 1 do
-				local data = C["filger_spells"][K.Class][i][j]
-				local name, icon
-				if data.spellID then
-					name, _, icon = GetSpellInfo(data.spellID)
-				elseif data.slotID then
-					local slotLink = GetInventoryItemLink("player", data.slotID)
-					if slotLink then
-						name, _, _, _, _, _, _, _, _, icon = GetItemInfo(slotLink)
-					end
-				end
-				frame.actives[j] = {data = data, name = name, icon = icon, count = 9, start = 0, duration = 0, spid = data.spellID or data.slotID}
-			end
+			PopulateTestMode(frame)
 			Filger.DisplayActives(frame)
-		else
-			for j = 1, #C["filger_spells"][K.Class][i], 1 do
-				local data = C["filger_spells"][K.Class][i][j]
-				if data.filter == "CD" then
-					frame:RegisterEvent("SPELL_UPDATE_COOLDOWN")
-					break
-				end
-			end
-			frame:RegisterEvent("UNIT_AURA")
-			frame:RegisterEvent("PLAYER_FOCUS_CHANGED")
-			frame:RegisterEvent("PLAYER_TARGET_CHANGED")
-			frame:RegisterEvent("PLAYER_ENTERING_WORLD")
-			frame:SetScript("OnEvent", Filger.OnEvent)
 		end
 	end
+end
+
+local ANCHOR_BUFFS = { P_BUFF_ICON_Anchor, P_PROC_ICON_Anchor, SPECIAL_P_BUFF_ICON_Anchor, T_DEBUFF_ICON_Anchor, T_DE_BUFF_BAR_Anchor }
+local ANCHOR_PVP = { T_BUFF_Anchor, PVE_PVP_DEBUFF_Anchor }
+
+local function ApplyFilgerConfig()
+	local buffs = C.Filger.BuffsSize or 34
+	local cooldown = C.Filger.CooldownSize or 24
+	local pvp = C.Filger.PvPSize or 42
+	for i = 1, #ANCHOR_BUFFS do ANCHOR_BUFFS[i]:SetSize(buffs, buffs) end
+	for i = 1, #ANCHOR_PVP do ANCHOR_PVP[i]:SetSize(pvp, pvp) end
+	COOLDOWN_Anchor:SetSize(cooldown, cooldown)
+
+	local spells = C["filger_spells"] and C["filger_spells"][K.Class]
+	if spells then
+		for i = 1, #spells do
+			local data = spells[i]
+			if data.Name == "COOLDOWN" then
+				data.IconSize = cooldown
+			elseif data.Name == "T_BUFF" or data.Name == "PVE/PVP_DEBUFF" then
+				data.IconSize = pvp
+			elseif data.Name ~= "PVE/PVP_CC" then
+				data.IconSize = buffs
+			end
+			local frame = Filger.frames[i]
+			if frame then
+				frame.Data = data
+				frame.IconSize = data.IconSize or 37
+				frame:SetAlpha(data.Alpha or 1)
+				if frame.bars then
+					for b = 1, #frame.bars do
+						local bar = frame.bars[b]
+						if bar.statusbar then
+							bar.statusbar:SetHeight(frame.IconSize - 10)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	for _, frame in pairs(Filger.frames) do
+		if C.Filger.TestMode then
+			PopulateTestMode(frame)
+			Filger.DisplayActives(frame)
+		elseif frame.__testActive then
+			frame.__testActive = nil
+			frame.actives = {}
+			Filger.DisplayActives(frame)
+			Filger.OnEvent(frame, "PLAYER_ENTERING_WORLD")
+		elseif frame.actives then
+			Filger.DisplayActives(frame)
+		end
+
+		if frame.bars then
+			for b = 1, #frame.bars do
+				local bar = frame.bars[b]
+				if C.Filger.ShowTooltip then
+					bar:EnableMouse(true)
+					bar:SetScript("OnEnter", Filger.TooltipOnEnter)
+					bar:SetScript("OnLeave", Filger.TooltipOnLeave)
+				else
+					bar:EnableMouse(false)
+					bar:SetScript("OnEnter", nil)
+					bar:SetScript("OnLeave", nil)
+				end
+			end
+		end
+	end
+end
+K.Filger_ApplyConfig = ApplyFilgerConfig
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Filger", function()
+		if K.Filger_ApplyConfig then K.Filger_ApplyConfig() end
+	end, { reload = { Enable = true } })
 end
 end
 

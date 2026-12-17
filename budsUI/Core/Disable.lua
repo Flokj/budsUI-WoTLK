@@ -7,8 +7,8 @@ local GetAddOnInfo = GetAddOnInfo
 local function Disable_Apply()
 
 -- Prevent users config errors
-if C.ActionBar.RightBars > 3 then
-	C.ActionBar.RightBars = 3
+if C.ActionBar.RightBars > 2 then
+	C.ActionBar.RightBars = 2
 end
 
 if C.ActionBar.BottomBars > 3 then

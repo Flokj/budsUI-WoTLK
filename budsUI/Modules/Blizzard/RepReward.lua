@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Blizzard.Reputations ~= true then return end
 
 local pairs = pairs
 local floor = math.floor
@@ -169,72 +168,52 @@ local function Reputations_ShowDetail()
 	return ReputationsDetailFrame
 end
 
-local posSpacer = 0
-for i = #QUEST_TEMPLATE_LOG.elements-2, 1, -3 do
-	if QUEST_TEMPLATE_LOG.elements[i] == QuestInfo_ShowSpacer then
-		posSpacer = i
-		break
-	end
-end
-if posSpacer > 0 then
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer +1, 0)
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer +2, -10)
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer +3, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer +4, 0)
-	table.insert(QUEST_TEMPLATE_LOG.elements, posSpacer +5, -5)
-else
-	table.insert(QUEST_TEMPLATE_LOG.elements, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_LOG.elements, 0)
-	table.insert(QUEST_TEMPLATE_LOG.elements, -10)
-	table.insert(QUEST_TEMPLATE_LOG.elements, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_LOG.elements, 0)
-	table.insert(QUEST_TEMPLATE_LOG.elements, -5)
-end
+local TEMPLATES = { QUEST_TEMPLATE_LOG, QUEST_TEMPLATE_DETAIL2, QUEST_TEMPLATE_REWARD }
 
-for i = #QUEST_TEMPLATE_DETAIL2.elements -2, 1, -3 do
-	if QUEST_TEMPLATE_DETAIL2.elements[i] == QuestInfo_ShowSpacer then
-		posSpacer = i
-		break
+local function ApplyRepReward()
+	local enabled = C.Blizzard.Reputations == true
+	for t = 1, #TEMPLATES do
+		local elements = TEMPLATES[t] and TEMPLATES[t].elements
+		if elements then
+			local titleIdx
+			for idx = 1, #elements do
+				if elements[idx] == Reputations_ShowTitle then
+					titleIdx = idx
+					break
+				end
+			end
+			if enabled then
+				if not titleIdx then
+					local posSpacer = 0
+					for idx = #elements - 2, 1, -3 do
+						if elements[idx] == QuestInfo_ShowSpacer then
+							posSpacer = idx
+							break
+						end
+					end
+					local pos = posSpacer > 0 and posSpacer or (#elements + 1)
+					table.insert(elements, pos, Reputations_ShowTitle)
+					table.insert(elements, pos + 1, 0)
+					table.insert(elements, pos + 2, -10)
+					table.insert(elements, pos + 3, Reputations_ShowDetail)
+					table.insert(elements, pos + 4, 0)
+					table.insert(elements, pos + 5, -5)
+				end
+			elseif titleIdx then
+				for k = 1, 6 do
+					table.remove(elements, titleIdx)
+				end
+			end
+		end
 	end
 end
-if posSpacer > 0 then
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer +1, 0)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer +2, -10)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer +3, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer +4, 0)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, posSpacer +5, -5)
-else
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, 0)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, -10)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, 0)
-	table.insert(QUEST_TEMPLATE_DETAIL2.elements, -5)
+K.RepReward_Apply = ApplyRepReward
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Blizzard", function()
+		if K.RepReward_Apply then K.RepReward_Apply() end
+	end, { options = { Reputations = true } })
 end
-
-for i = #QUEST_TEMPLATE_REWARD.elements -2, 1, -3 do
-	if QUEST_TEMPLATE_REWARD.elements[i] == QuestInfo_ShowSpacer then
-		posSpacer = i
-		break
-	end
-end
-if posSpacer > 0 then
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer +1, 0)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer +2, -10)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer +3, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer +4, 0)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, posSpacer +5, -5)
-else
-	table.insert(QUEST_TEMPLATE_REWARD.elements, Reputations_ShowTitle)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, 0)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, -10)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, Reputations_ShowDetail)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, 0)
-	table.insert(QUEST_TEMPLATE_REWARD.elements, -5)
-end
+ApplyRepReward()
 end
 
 local initFrame = CreateFrame("Frame")

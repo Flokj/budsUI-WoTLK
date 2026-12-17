@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Minimap.CDR ~= true then return end
+if C.Minimap.Enable ~= true then return end
 
 local function fmttime(sec)
    local d, h, m, s = ChatFrame_TimeBreakDown(math.floor(sec))
@@ -15,6 +15,7 @@ local function fmttime(sec)
 end
 
 TimeManagerClockButton:SetScript("OnEnter", function(self)
+   if C.Minimap.CDR ~= true then return end
    RequestRaidInfo()
 
    GameTooltip:SetOwner(Minimap, "ANCHOR_BOTTOM", 0, -5)

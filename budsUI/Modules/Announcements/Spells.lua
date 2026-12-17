@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Announcements.Spells ~= true then return end
 
 local format = string.format
 local gsub = string.gsub
@@ -23,8 +22,8 @@ end
 
 -- Announce some spells
 local frame = CreateFrame("Frame")
-frame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 frame:SetScript("OnEvent", function(self, _, ...)
+	if C.Announcements.Spells ~= true then return end
 	local _, event, sourceGUID, sourceName, _, _, destName, _, spellID = ...
 	local spells = K.AnnounceSpells
 	
@@ -71,6 +70,17 @@ frame:SetScript("OnEvent", function(self, _, ...)
 		end
 	end
 end)
+local function ApplySpellsAnnounce()
+	if C.Announcements.Spells == true then
+		frame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+	else
+		frame:UnregisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+	end
+end
+ApplySpellsAnnounce()
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Announcements", ApplySpellsAnnounce, { immediate = true })
+end
 end
 
 local initFrame = CreateFrame("Frame")

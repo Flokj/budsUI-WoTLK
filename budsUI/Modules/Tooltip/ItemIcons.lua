@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true or C.Tooltip.ItemIcon ~= true then return end
+if C.Tooltip.Enable ~= true then return end
 
 local _G = _G
 local select = select
@@ -45,6 +45,7 @@ local function newTooltipHooker(method, func)
 end
 
 local hookItem = newTooltipHooker("OnTooltipSetItem", function(self, ...)
+	if C.Tooltip.ItemIcon ~= true then return end
 	local _, link = self:GetItem()
 	if link then
 		setTooltipIcon(self, GetItemIcon(link))
@@ -52,6 +53,7 @@ local hookItem = newTooltipHooker("OnTooltipSetItem", function(self, ...)
 end)
 
 local hookSpell = newTooltipHooker("OnTooltipSetSpell", function(self, ...)
+	if C.Tooltip.ItemIcon ~= true then return end
 	local _, _, id = self:GetSpell()
 	if id then
 		setTooltipIcon(self, select(3, K.GetSpellInfo(id)))

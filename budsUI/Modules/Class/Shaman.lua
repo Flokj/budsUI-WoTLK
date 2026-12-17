@@ -3,7 +3,7 @@ local K, C, L, _ = select(2, ...):unpack()
 -- Shaman-only: the UNIT_AURA handler rescans player buffs on every event
 
 local function Init()
-if C.PowerBar.Maelstrom ~= true or K.Class ~= "SHAMAN" then return end
+if K.Class ~= "SHAMAN" then return end
 
 local MAELSTROM_SPELL_ID = 1153817 -- Ascension
 local MAELSTROM_SPELL_WOTLK = 53817 -- WotLK
@@ -97,6 +97,13 @@ f:SetScript("OnUpdate", function(self, elapsed)
 end)
 
 local function UpdateStacks()
+    if C.PowerBar.Maelstrom ~= true then
+        f:Hide()
+        lastStacks = 0
+        popTimer = 0
+        pulseTimer = 0
+        return
+    end
     local stacks = 0
     -- Real-time size sync
     local size = C.PowerBar.MaelstromSize or 256
@@ -105,12 +112,11 @@ local function UpdateStacks()
 
     -- WoW 3.3.5 Compatibility: UnitBuff returns only 10 values, not 11 (no spellID)
     -- We need to match by spell name instead of ID
+    local configuredName = GetSpellInfo(C.PowerBar.MaelstromSpellID or 53817)
     for i = 1, 40 do
         local name, _, _, count = UnitBuff("player", i)
         if not name then break end
-        -- Check if this buff name matches any of our Maelstrom weapon buffs
-        -- In 3.3.5 we need to use spell names, not IDs
-        if name == "Maelstrom Weapon" or name == GetSpellInfo(53817) then
+        if name == "Maelstrom Weapon" or (configuredName and name == configuredName) then
             stacks = count or 1
             break
         end
@@ -139,6 +145,7 @@ end
 
 -- Suppress server-side overlays
 local function ApplySurgicalFix()
+    if C.PowerBar.Maelstrom ~= true then return end
     local frame = _G["SpellActivationOverlayFrame"]
     if not frame then return end
 
@@ -146,7 +153,7 @@ local function ApplySurgicalFix()
         if frame.ShowOverlay then
             local originalShow = frame.ShowOverlay
             frame.ShowOverlay = function(self, spellID, ...)
-                if killList[spellID] then
+                if C.PowerBar.Maelstrom == true and killList[spellID] then
                     if self.HideOverlays then self:HideOverlays(spellID) end
                     return
                 end
@@ -174,6 +181,17 @@ end)
 
 if K.Movers then
     table.insert(K.Movers, MaelstromAnchor)
+end
+
+K.Maelstrom_Refresh = function()
+    ApplySurgicalFix()
+    UpdateStacks()
+end
+
+if K.RegisterConfigLive then
+    K.RegisterConfigLive("PowerBar", function()
+        if K.Maelstrom_Refresh then K.Maelstrom_Refresh() end
+    end, { options = { Maelstrom = true, MaelstromSize = true, MaelstromPulse = true, MaelstromPulseAt = true, MaelstromSpellID = true } })
 end
 end
 

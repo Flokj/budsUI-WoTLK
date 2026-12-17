@@ -136,12 +136,17 @@ local function AttachFriendsButton()
 	button:Show()
 end
 
-if C.Chat.SocialButton ~= false then
+if FriendsMicroButton then
 	SkinFriendsButton()
 	AttachFriendsButton()
 	hooksecurefunc("FCFDock_SelectWindow", AttachFriendsButton)
-else
-	FriendsMicroButton:Kill()
+	FriendsMicroButton:HookScript("OnShow", function(self)
+		if C.Chat.SocialButton == false then self:Hide() end
+	end)
+end
+
+function K.ChatApplySocial()
+	AttachFriendsButton()
 end
 
 local editBoxes = {}
@@ -154,6 +159,12 @@ local function PlaceEditBox(editbox)
 	else
 		editbox:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", -4, 23)
 		editbox:SetPoint("BOTTOMRIGHT", chat, "TOPRIGHT", 4, 23)
+	end
+end
+
+function K.ChatApplyEditBoxPosition()
+	for i = 1, #editBoxes do
+		PlaceEditBox(editBoxes[i])
 	end
 end
 
@@ -191,6 +202,44 @@ local function UpdateEditBoxBorder(editbox)
 end
 
 hooksecurefunc("ChatEdit_UpdateHeader", UpdateEditBoxBorder)
+
+local function ApplyHideTextures()
+	for i = 1, NUM_CHAT_WINDOWS do
+		local chat = _G[format("ChatFrame%s", i)]
+		if chat then
+			local framename = chat:GetName()
+			for j = 1, #CHAT_FRAME_TEXTURES do
+				local region = _G[framename..CHAT_FRAME_TEXTURES[j]]
+				if region then
+					if C.Chat.HideTextures == true then
+						if region.__budsTex == nil then
+							region.__budsTex = region:GetTexture() or ""
+						end
+						region:SetTexture(nil)
+					elseif region.__budsTex ~= nil then
+						region:SetTexture(region.__budsTex)
+						region.__budsTex = nil
+					end
+				end
+			end
+		end
+	end
+end
+K.ChatApplyHideTextures = ApplyHideTextures
+
+function K.ChatApplyFading()
+	for i = 1, NUM_CHAT_WINDOWS do
+		local chat = _G[format("ChatFrame%s", i)]
+		if chat then
+			if C.Chat.Fading == false then
+				chat:SetFading(false)
+			else
+				chat:SetFading(true)
+				chat:SetTimeVisible(C.Chat.FadeTime)
+			end
+		end
+	end
+end
 
 -- Set chat style
 local function SetChatStyle(frame)
@@ -235,13 +284,6 @@ local function SetChatStyle(frame)
 	-- Move the chat edit box
 	PlaceEditBox(editbox)
 	editBoxes[#editBoxes + 1] = editbox
-
-	-- Hide textures if enabled in config
-	if C.Chat.HideTextures == true then
-		for i = 1, #CHAT_FRAME_TEXTURES do
-			_G[framename..CHAT_FRAME_TEXTURES[i]]:SetTexture(nil)
-		end
-	end
 
 	-- Removes Default ChatFrame Tabs texture
 	_G[format("ChatFrame%sTabLeft", id)]:Kill()
@@ -350,57 +392,64 @@ local function SetChatStyle(frame)
 	frame.skinned = true
 end
 
+local STICKY_TYPES = { "SAY", "PARTY", "PARTY_LEADER", "GUILD", "OFFICER", "RAID", "RAID_WARNING", "WHISPER", "BN_WHISPER", "CHANNEL", "BATTLEGROUND" }
+local function ApplySticky()
+	local var = C.Chat.Sticky == true and 1 or 0
+	for i = 1, #STICKY_TYPES do
+		local info = ChatTypeInfo[STICKY_TYPES[i]]
+		if info then info.sticky = var end
+	end
+end
+K.ChatApplySticky = ApplySticky
+
 -- Setup chatframes 1 to 10 on login
 local function SetupChat(self)
 	for i = 1, NUM_CHAT_WINDOWS do
 		local frame = _G[format("ChatFrame%s", i)]
 		SetChatStyle(frame)
 	end
+	ApplySticky()
+	ApplyHideTextures()
+end
 
-	local var = C.Chat.Sticky == true and 1 or 0
-	ChatTypeInfo.SAY.sticky = var
-	ChatTypeInfo.PARTY.sticky = var
-	ChatTypeInfo.PARTY_LEADER.sticky = var
-	ChatTypeInfo.GUILD.sticky = var
-	ChatTypeInfo.OFFICER.sticky = var
-	ChatTypeInfo.RAID.sticky = var
-	ChatTypeInfo.RAID_WARNING.sticky = var
-	ChatTypeInfo.WHISPER.sticky = var
-	ChatTypeInfo.BN_WHISPER.sticky = var
-	ChatTypeInfo.CHANNEL.sticky = var
-	ChatTypeInfo.BATTLEGROUND.sticky = var
+local function ApplyFonts()
+	for i = 1, NUM_CHAT_WINDOWS do
+		local chat = _G[format("ChatFrame%s", i)]
+		if chat then
+			local id = chat:GetID()
+			local _, fontSize = FCF_GetChatWindowInfo(id)
+
+			-- No FCF_SetChatWindowFontSize: it is a secure chat-dock API that taints
+			-- ChatFrame1 at login; the SetFont below styles the same frames via frame API.
+			if C.Chat.Outline == true then
+				chat:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
+				chat:SetShadowColor(0/255, 0/255, 0/255, 0.2)
+			else
+				chat:SetFont(C.Media.Font, fontSize)
+				chat:SetShadowColor(0/255, 0/255, 0/255, 1)
+				chat:SetShadowOffset((K.Mult or 1), -(K.Mult or 1))
+			end
+		end
+	end
+end
+K.ChatApplyFonts = ApplyFonts
+
+function K.ChatApplyCombatLog()
+	local chat = _G[format("ChatFrame%s", 2)]
+	if not chat then return end
+	if C.Chat.CombatLog ~= true then
+		if chat.isDocked or chat:IsShown() then
+			FCF_Close(chat)
+		end
+	end
 end
 
 local function SetupChatPosAndFont(self)
 	if C.Chat.Width and C.Chat.Height then
 		ChatFrame1:SetSize(C.Chat.Width, C.Chat.Height)
 	end
-	
-	for i = 1, NUM_CHAT_WINDOWS do
-		local chat = _G[format("ChatFrame%s", i)]
-		local id = chat:GetID()
-		local _, fontSize = FCF_GetChatWindowInfo(id)
-
-		-- No FCF_SetChatWindowFontSize: it is a secure chat-dock API that taints
-		-- ChatFrame1 at login; the SetFont below styles the same frames via frame API.
-
-		if C.Chat.Outline == true then
-			chat:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
-			chat:SetShadowColor(0/255, 0/255, 0/255, 0.2)
-		else
-			chat:SetFont(C.Media.Font, fontSize)
-			chat:SetShadowColor(0/255, 0/255, 0/255, 1)
-			chat:SetShadowOffset((K.Mult or 1), -(K.Mult or 1))
-		end
-
-		if i == 2 then
-			if C.Chat.CombatLog ~= true then
-				if chat.isDocked or chat:IsShown() then
-					FCF_Close(chat)
-				end
-			end
-		end
-	end
+	ApplyFonts()
+	K.ChatApplyCombatLog()
 
 	BNToastFrame:HookScript("OnShow", function(self)
 		self:ClearAllPoints()
@@ -475,15 +524,24 @@ for i = 1, NUM_CHAT_WINDOWS do
 end
 
 local bigchat = false
+function K.ChatApplySize()
+	if C.Chat.Width and C.Chat.Height then
+		if bigchat and C.Chat.BigWidth and C.Chat.BigHeight then
+			ChatFrame1:SetSize(C.Chat.BigWidth, C.Chat.BigHeight)
+		else
+			ChatFrame1:SetSize(C.Chat.Width, C.Chat.Height)
+		end
+	end
+end
 SLASH_BIGCHAT1 = "/bigchat"
 SlashCmdList.BIGCHAT = function(msg, editbox)
 	if bigchat == false then
-		ChatFrame1:SetSize(C.Chat.BigWidth, C.Chat.BigHeight)
 		bigchat = true
+		K.ChatApplySize()
 		K.Print(L_CHAT_BIGCHAT_ON)
 	else
-		ChatFrame1:SetSize(C.Chat.Width, C.Chat.Height)
 		bigchat = false
+		K.ChatApplySize()
 		K.Print(L_CHAT_BIGCHAT_OFF)
 	end
 end

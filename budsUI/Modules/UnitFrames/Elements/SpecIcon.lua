@@ -309,6 +309,10 @@ events:SetScript("OnEvent", function(_, event, unit)
 	end
 end)
 
+function Module.ResetSpecIcon()
+	wipe(frames)
+end
+
 function Module.Build.SpecIcon(self)
 	if C.Unitframe.SpecIcon ~= true then
 		return

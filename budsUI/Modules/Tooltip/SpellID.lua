@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true or C.Tooltip.SpellID ~= true then return end
+if C.Tooltip.Enable ~= true then return end
 
 local _G = _G
 local match = string.match
@@ -20,6 +20,7 @@ local UnitDebuff = UnitDebuff
 local debuginfo = false
 local LABEL_HEX = "|cff3366ff"
 local function addLine(self, id, isItem)
+	if C.Tooltip.SpellID ~= true then return end
 	for i = 1, self:NumLines() do
 		local line = _G[self:GetName().."TextLeft"..i]
 		if not line then break end
@@ -40,6 +41,10 @@ local function addLine(self, id, isItem)
 	self:Show()
 end
 
+local hooksInstalled = false
+local function InstallSpellIDHooks()
+	if hooksInstalled then return end
+	hooksInstalled = true
 GameTooltip:HookScript("OnTooltipSetSpell", function(self)
 	local id = select(3, self:GetSpell())
 	if id then addLine(self, id) end
@@ -47,6 +52,7 @@ end)
 
 --	3.3.5 UnitAura/UnitBuff/UnitDebuff return spellID as 11th value (cf. ElvUI-7)
 local function addAuraID(self, unit, index, filter, auraFunc)
+	if C.Aura.CastBy == true then return end
 	if not (unit and index and auraFunc) then return end
 	local id = select(11, auraFunc(unit, index, filter))
 	if id then addLine(self, id) return end
@@ -57,19 +63,17 @@ local function addAuraID(self, unit, index, filter, auraFunc)
 end
 
 -- AuraSource renders aura tooltips (caster + ID) when CastBy is enabled
-if C.Aura.CastBy ~= true then
-	hooksecurefunc(GameTooltip, "SetUnitAura", function(self, unit, index, filter)
-		addAuraID(self, unit, index, filter, UnitAura)
-	end)
+hooksecurefunc(GameTooltip, "SetUnitAura", function(self, unit, index, filter)
+	addAuraID(self, unit, index, filter, UnitAura)
+end)
 
-	hooksecurefunc(GameTooltip, "SetUnitBuff", function(self, unit, index, filter)
-		addAuraID(self, unit, index, filter, UnitBuff)
-	end)
+hooksecurefunc(GameTooltip, "SetUnitBuff", function(self, unit, index, filter)
+	addAuraID(self, unit, index, filter, UnitBuff)
+end)
 
-	hooksecurefunc(GameTooltip, "SetUnitDebuff", function(self, unit, index, filter)
-		addAuraID(self, unit, index, filter, UnitDebuff)
-	end)
-end
+hooksecurefunc(GameTooltip, "SetUnitDebuff", function(self, unit, index, filter)
+	addAuraID(self, unit, index, filter, UnitDebuff)
+end)
 
 hooksecurefunc("SetItemRef", function(link, ...)
 	local id = tonumber(link:match("spell:(%d+)"))
@@ -94,6 +98,19 @@ ItemRefShoppingTooltip1:HookScript("OnTooltipSetItem", attachItemTooltip)
 ItemRefShoppingTooltip2:HookScript("OnTooltipSetItem", attachItemTooltip)
 ShoppingTooltip1:HookScript("OnTooltipSetItem", attachItemTooltip)
 ShoppingTooltip2:HookScript("OnTooltipSetItem", attachItemTooltip)
+
+end
+
+function K.SpellID_Apply()
+	if C.Tooltip.SpellID == true then
+		InstallSpellIDHooks()
+	end
+end
+K.SpellID_Apply()
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Tooltip", K.SpellID_Apply, { immediate = true, options = { SpellID = true } })
+end
 
 SlashCmdList.SHOWSPELLID = function()
 	if not debuginfo then

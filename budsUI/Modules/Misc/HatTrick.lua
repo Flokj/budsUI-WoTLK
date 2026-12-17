@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.HatTrick ~= true then return end
 
 local GameTooltip = GameTooltip
 local CreateFrame = CreateFrame
@@ -36,6 +35,19 @@ CloakCheck:SetToplevel(true)
 
 HelmCheck:SetChecked(ShowingHelm())
 CloakCheck:SetChecked(ShowingCloak())
+
+local function ApplyHatTrick()
+	local enabled = C.Misc.HatTrick == true
+	if enabled then
+		HelmCheck:Show()
+		CloakCheck:Show()
+	else
+		HelmCheck:Hide()
+		CloakCheck:Hide()
+	end
+end
+K.HatTrick_Apply = ApplyHatTrick
+ApplyHatTrick()
 end
 
 local initFrame = CreateFrame("Frame")

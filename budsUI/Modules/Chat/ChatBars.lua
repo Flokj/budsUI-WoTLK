@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Chat.Enable ~= true or C.Chat.ChatBar ~= true then return end
+if C.Chat.Enable ~= true then return end
 
 local _G = _G
 local CreateFrame = CreateFrame
@@ -79,11 +79,14 @@ local function BuildButtons()
 	}
 end
 
+local bar
+
 local function CreateChatbar()
+	if bar then return bar end
 	local anchor = _G.ChatFrame1
 	if not anchor then return end
 
-	local bar = CreateFrame("Frame", "KkthnxUI_ChatBar", UIParent)
+	bar = CreateFrame("Frame", "KkthnxUI_ChatBar", UIParent)
 	-- Same position as before: vertical column to the right of the chat.
 	bar:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 10, -2)
 
@@ -152,11 +155,20 @@ local function CreateChatbar()
 	return bar
 end
 
+function K.ChatApplyBar()
+	if C.Chat.ChatBar == true then
+		local b = CreateChatbar()
+		if b then b:Show() end
+	elseif bar then
+		bar:Hide()
+	end
+end
+
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_ENTERING_WORLD")
-	CreateChatbar()
+	K.ChatApplyBar()
 end)
 end
 

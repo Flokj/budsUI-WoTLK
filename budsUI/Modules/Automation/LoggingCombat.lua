@@ -1,15 +1,14 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Automation.LoggingCombat ~= true then return end
 
 local IsInInstance = IsInInstance
 local CreateFrame = CreateFrame
 
 -- Auto enables combat log text file in raid instances(EasyLogger by Sildor)
 local frame = CreateFrame("Frame")
-frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:SetScript("OnEvent", function()
+	if C.Automation.LoggingCombat ~= true then return end
 	local _, instanceType = IsInInstance()
 	if instanceType and instanceType == "raid" then
 		if not LoggingCombat() then
@@ -23,6 +22,17 @@ frame:SetScript("OnEvent", function()
 		end
 	end
 end)
+local function ApplyLoggingCombat()
+	if C.Automation.LoggingCombat == true then
+		frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+	else
+		frame:UnregisterEvent("PLAYER_ENTERING_WORLD")
+	end
+end
+ApplyLoggingCombat()
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Automation", ApplyLoggingCombat, { immediate = true, options = { LoggingCombat = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")

@@ -1,7 +1,6 @@
 local K, C, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Misc.AFKCamera ~= true then return end
 
 local CAMERA_SPEED = 0.035
 local CreateFrame = CreateFrame
@@ -10,7 +9,12 @@ local UnitIsAFK = UnitIsAFK
 local UnitIsDead = UnitIsDead
 
 local SpinCam = CreateFrame("Frame")
+local spinning
 local OnEvent = function(self, event, unit)
+	if C.Misc.AFKCamera ~= true then
+		if spinning then K.SpinStop() end
+		return
+	end
 	if(InCombatLockdown()) then
 		return
 	end
@@ -43,7 +47,6 @@ SpinCam:RegisterEvent("PLAYER_LEAVING_WORLD")
 SpinCam:RegisterEvent("PLAYER_REGEN_DISABLED")
 SpinCam:SetScript("OnEvent", OnEvent)
 
-local spinning
 function K.SpinStart()
 	spinning = true
 	MoveViewRightStart(CAMERA_SPEED)
@@ -55,6 +58,9 @@ function K.SpinStop()
 	spinning = nil
 	MoveViewRightStop()
 	UIParent:Show()
+end
+K.AFKSpin_Apply = function()
+	if C.Misc.AFKCamera ~= true and spinning then K.SpinStop() end
 end
 end
 

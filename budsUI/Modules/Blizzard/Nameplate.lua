@@ -29,6 +29,12 @@ local goodR, goodG, goodB = unpack(C.Nameplate.GoodColor)
 local badR, badG, badB = unpack(C.Nameplate.BadColor)
 local transitionR, transitionG, transitionB = unpack(C.Nameplate.NearColor)
 
+local function RefreshColorCache()
+	goodR, goodG, goodB = unpack(C.Nameplate.GoodColor)
+	badR, badG, badB = unpack(C.Nameplate.BadColor)
+	transitionR, transitionG, transitionB = unpack(C.Nameplate.NearColor)
+end
+
 -- Target name cache to reduce API calls
 local cachedTargetName = nil
 local targetNameCache = 0
@@ -47,6 +53,45 @@ local OVERLAY = [=[Interface\TargetingFrame\UI-TargetingFrame-Flash]=]
 -- Based on dNameplates(by Dawn, editor Kkthnx)
 local NamePlates = CreateFrame("Frame", nil, UIParent)
 NamePlates:SetScript("OnEvent", function(self, event, ...) self[event](self, ...) end)
+
+-- Combat-only plates: 3.3.5 uses ShowNameplates instead of nameplateShowEnemies.
+local combatEventsOn, combatCvarApplied = false, false
+
+function NamePlates:PLAYER_REGEN_ENABLED()
+	if C.Nameplate.Combat == true then
+		SetCVar("ShowNameplates", 0)
+	end
+end
+
+function NamePlates:PLAYER_REGEN_DISABLED()
+	if C.Nameplate.Combat == true then
+		SetCVar("ShowNameplates", 1)
+	end
+end
+
+local function ApplyCombatOption()
+	local on = C.Nameplate.Combat == true
+	if on and not combatEventsOn then
+		NamePlates:RegisterEvent("PLAYER_REGEN_ENABLED")
+		NamePlates:RegisterEvent("PLAYER_REGEN_DISABLED")
+		combatEventsOn = true
+	elseif not on and combatEventsOn then
+		NamePlates:UnregisterEvent("PLAYER_REGEN_ENABLED")
+		NamePlates:UnregisterEvent("PLAYER_REGEN_DISABLED")
+		combatEventsOn = false
+	end
+	if on then
+		if InCombatLockdown() then
+			SetCVar("ShowNameplates", 1)
+		else
+			SetCVar("ShowNameplates", 0)
+		end
+		combatCvarApplied = true
+	elseif combatCvarApplied then
+		SetCVar("ShowNameplates", 1)
+		combatCvarApplied = false
+	end
+end
 
 local function Abbrev(name)
 	local newname = (string.len(name) > 18) and string.gsub(name, "%s?(.[\128-\191]*)%S+%s", "%1. ") or name
@@ -476,7 +521,7 @@ local function RestoreBlacklistShow(frame)
 			frame.cb.shield:Show()
 		end
 	end
-	if frame.class then frame.class:Show() end
+	if frame.class and C.Nameplate.ClassIcons == true then frame.class:Show() end
 	-- cb/overlay/raidicon/cb.icon stay hidden on purpose - Blizzard restores them on the next cast/hover/raid target.
 	frame.hide = false
 end
@@ -565,64 +610,68 @@ end
 -- Color Nameplate
 local function Colorize(frame)
 	local r, g, b = frame.healthOriginal:GetStatusBarColor()
-	local texcoord = {0, 0, 0, 0}
+	local classToken, texcoord
 	frame.isClass = false
 
-	for classToken, color in pairs(RAID_CLASS_COLORS) do
+	for token, color in pairs(RAID_CLASS_COLORS) do
 		-- Fix: use new naming to prevent leak and add tolerance to comparison
 		if math.abs(color.r - r) < 0.02 and math.abs(color.g - g) < 0.02 and math.abs(color.b - b) < 0.02 then
 			frame.isClass = true
 			frame.isFriendly = false
-			if C.Nameplate.ClassIcons == true then
-				texcoord = CLASS_BUTTONS[classToken]
-				frame.class.Glow:Show()
-				frame.class:SetTexCoord(texcoord[1], texcoord[2], texcoord[3], texcoord[4])
-			end
+			classToken = token
+			local classIcons = K.ClassIcons
+			texcoord = classIcons and classIcons.coords and classIcons.coords[token]
 			frame.hp.name:SetTextColor(color.r, color.g, color.b)
 			frame.hp:SetStatusBarColor(color.r, color.g, color.b)
 			frame.hp.bg:SetTexture(color.r, color.g, color.b, 0.2)
-			return classToken
+			break
 		end
 	end
 
-	frame.isTapped = false
-	frame.plateReaction = "hostile"
+	if not frame.isClass then
+		frame.isTapped = false
+		frame.plateReaction = "hostile"
 
-	if (r + g + b) == 1.59 then
-		r, g, b = 153/255, 153/255, 153/255
-		frame.isFriendly = false
-		frame.isTapped = true
-	elseif g + b == 0 then
-		r, g, b = 217/255, 69/255, 69/255
-		frame.isFriendly = false
-	elseif r + b == 0 then
-		r, g, b = 79/255, 115/255, 161/255
-		frame.isFriendly = true
-		frame.plateReaction = "friendly"
-	elseif r + g > 1.95 then
-		r, g, b = 217/255, 196/255, 92/255
-		frame.isFriendly = false
-		frame.plateReaction = "neutral"
-	elseif r + g == 0 then
-		r, g, b = 84/255, 150/255, 84/255
-		frame.isFriendly = true
-		frame.plateReaction = "friendly"
-	else
-		frame.isFriendly = false
+		if (r + g + b) == 1.59 then
+			r, g, b = 153/255, 153/255, 153/255
+			frame.isFriendly = false
+			frame.isTapped = true
+		elseif g + b == 0 then
+			r, g, b = 217/255, 69/255, 69/255
+			frame.isFriendly = false
+		elseif r + b == 0 then
+			r, g, b = 79/255, 115/255, 161/255
+			frame.isFriendly = true
+			frame.plateReaction = "friendly"
+		elseif r + g > 1.95 then
+			r, g, b = 217/255, 196/255, 92/255
+			frame.isFriendly = false
+			frame.plateReaction = "neutral"
+		elseif r + g == 0 then
+			r, g, b = 84/255, 150/255, 84/255
+			frame.isFriendly = true
+			frame.plateReaction = "friendly"
+		else
+			frame.isFriendly = false
+		end
+
+		frame.hp:SetStatusBarColor(r, g, b)
+		frame.hp.bg:SetTexture(r, g, b, 0.2)
+		frame.hp.name:SetTextColor(r, g, b)
 	end
 
-	if C.Nameplate.ClassIcons == true then
-		if frame.isClass == true then
+	if frame.class then
+		if C.Nameplate.ClassIcons == true and frame.isClass == true and texcoord then
+			frame.class:Show()
+			frame.class:SetTexCoord(texcoord[1], texcoord[2], texcoord[3], texcoord[4])
 			frame.class.Glow:Show()
 		else
+			frame.class:Hide()
 			frame.class.Glow:Hide()
 		end
-		frame.class:SetTexCoord(texcoord[1], texcoord[2], texcoord[3], texcoord[4])
 	end
 
-	frame.hp:SetStatusBarColor(r, g, b)
-	frame.hp.bg:SetTexture(r, g, b, 0.2)
-	frame.hp.name:SetTextColor(r, g, b)
+	return classToken
 end
 
 -- HealthBar OnShow, use this to set variables for the nameplate
@@ -692,13 +741,14 @@ local function SkinObjects(frame, nameFrame)
 	hp.boss = bossicon
 	hp.elite = elite
 
-	-- Create Health Text
-	if C.Nameplate.HealthValue == true then
-		hp.value = hp:CreateFontString(nil, "OVERLAY")
-		hp.value:SetFont(C.Media.Font, C.Media.Font_Size * K.NoScaleMult - 1, C.Media.Font_Style)
-		hp.value:SetShadowOffset((0), -(0))
-		hp.value:SetPoint("CENTER", hp, "CENTER", 0, 0)
-		hp.value:SetTextColor(255/255, 255/255, 255/255)
+	-- Create Health Text (always; visibility follows the option live)
+	hp.value = hp:CreateFontString(nil, "OVERLAY")
+	hp.value:SetFont(C.Media.Font, C.Media.Font_Size * K.NoScaleMult - 1, C.Media.Font_Style)
+	hp.value:SetShadowOffset((0), -(0))
+	hp.value:SetPoint("CENTER", hp, "CENTER", 0, 0)
+	hp.value:SetTextColor(255/255, 255/255, 255/255)
+	if C.Nameplate.HealthValue ~= true then
+		hp.value:Hide()
 	end
 
 	-- Create Name Text
@@ -764,30 +814,32 @@ local function SkinObjects(frame, nameFrame)
 	cb.name:SetShadowOffset((0), -(0))
 	cb.name:SetTextColor(255/255, 255/255, 255/255)
 
-	-- Create Class Icon
-	if C.Nameplate.ClassIcons == true then
-		local cIconTex = hp:CreateTexture(nil, "OVERLAY")
-		cIconTex:SetPoint("TOPRIGHT", hp, "TOPLEFT", -8, K.NoScaleMult * 2)
-		cIconTex:SetTexture("Interface\\WorldStateFrame\\Icons-Classes")
-		cIconTex:SetSize((C.Nameplate.Height * 2 * K.NoScaleMult) + 11, (C.Nameplate.Height * 2 * K.NoScaleMult) + 11)
-		frame.class = cIconTex
+	-- Create Class Icon (always; Colorize toggles visibility live)
+	local cIconTex = hp:CreateTexture(nil, "OVERLAY")
+	cIconTex:SetPoint("TOPRIGHT", hp, "TOPLEFT", -8, K.NoScaleMult * 2)
+	local classTexture = (K.ClassIcons and K.ClassIcons.TEXTURE) or "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
+	cIconTex:SetTexture(classTexture)
+	cIconTex:SetSize((C.Nameplate.Height * 2 * K.NoScaleMult) + 11, (C.Nameplate.Height * 2 * K.NoScaleMult) + 11)
+	frame.class = cIconTex
 
-		frame.class.Glow = CreateFrame("Frame", nil, frame)
-		frame.class.Glow:SetBackdrop({
-			bgFile = C.Media.Blank,
-			edgeFile = BORDER_EDGE,
-			edgeSize = BORDER_EDGE_SIZE,
-			insets = {
-				top = BORDER_INSET, left = BORDER_INSET, bottom = BORDER_INSET, right = BORDER_INSET
-			}
-		})
-		frame.class.Glow:SetPoint("TOPLEFT", frame.class, -BORDER_INSET, BORDER_INSET)
-		frame.class.Glow:SetPoint("BOTTOMRIGHT", frame.class, BORDER_INSET, -BORDER_INSET)
-		frame.class.Glow:SetBackdropColor(C.Media.Backdrop_Color[1], C.Media.Backdrop_Color[2], C.Media.Backdrop_Color[3], C.Media.Backdrop_Color[4] or 1)
-		frame.class.Glow:SetBackdropBorderColor(BORDER_COLOR[1], BORDER_COLOR[2], BORDER_COLOR[3], 1)
-		frame.class.Glow:SetScale(K.NoScaleMult)
-		frame.class.Glow:SetFrameLevel(hp:GetFrameLevel() -1 > 0 and hp:GetFrameLevel() -1 or 0)
-		frame.class.Glow:Hide()
+	frame.class.Glow = CreateFrame("Frame", nil, frame)
+	frame.class.Glow:SetBackdrop({
+		bgFile = C.Media.Blank,
+		edgeFile = BORDER_EDGE,
+		edgeSize = BORDER_EDGE_SIZE,
+		insets = {
+			top = BORDER_INSET, left = BORDER_INSET, bottom = BORDER_INSET, right = BORDER_INSET
+		}
+	})
+	frame.class.Glow:SetPoint("TOPLEFT", frame.class, -BORDER_INSET, BORDER_INSET)
+	frame.class.Glow:SetPoint("BOTTOMRIGHT", frame.class, BORDER_INSET, -BORDER_INSET)
+	frame.class.Glow:SetBackdropColor(C.Media.Backdrop_Color[1], C.Media.Backdrop_Color[2], C.Media.Backdrop_Color[3], C.Media.Backdrop_Color[4] or 1)
+	frame.class.Glow:SetBackdropBorderColor(BORDER_COLOR[1], BORDER_COLOR[2], BORDER_COLOR[3], 1)
+	frame.class.Glow:SetScale(K.NoScaleMult)
+	frame.class.Glow:SetFrameLevel(hp:GetFrameLevel() -1 > 0 and hp:GetFrameLevel() -1 or 0)
+	frame.class.Glow:Hide()
+	if C.Nameplate.ClassIcons ~= true then
+		frame.class:Hide()
 	end
 
 	-- Castbar icon (stock cbicon left of the holder); Blizzard re-layout on casts is accepted.
@@ -944,7 +996,12 @@ local function ShowHealth(frame, ...)
 	local percent = (valueHealth / maxHealth) * 100
 
 	if C.Nameplate.HealthValue == true then
-		frame.hp.value:SetFormattedText(K.ShortValue(valueHealth).." - ".."%d%%", percent)
+		if frame.hp.value then
+			frame.hp.value:Show()
+			frame.hp.value:SetFormattedText(K.ShortValue(valueHealth).." - ".."%d%%", percent)
+		end
+	elseif frame.hp.value then
+		frame.hp.value:Hide()
 	end
 
 	-- Use cached target name
@@ -1524,19 +1581,6 @@ end
 NamePlates:RegisterEvent("UNIT_TARGET")
 NamePlates:RegisterEvent("PLAYER_TARGET_CHANGED")
 
--- Combat-only plates: 3.3.5 uses ShowNameplates instead of nameplateShowEnemies.
-if C.Nameplate.Combat == true then
-	NamePlates:RegisterEvent("PLAYER_REGEN_ENABLED")
-	NamePlates:RegisterEvent("PLAYER_REGEN_DISABLED")
-
-	function NamePlates:PLAYER_REGEN_ENABLED()
-		SetCVar("ShowNameplates", 0)
-	end
-
-	function NamePlates:PLAYER_REGEN_DISABLED()
-		SetCVar("ShowNameplates", 1)
-	end
-end
 
 NamePlates:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 NamePlates:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -1551,16 +1595,47 @@ function NamePlates:PLAYER_ENTERING_WORLD()
 	wipe(claims)
 	wipe(owners)
 	wipe(claimUnit)
-	if C.Nameplate.Combat == true then
-		if InCombatLockdown() then
-			SetCVar("ShowNameplates", 1)
-		else
-			SetCVar("ShowNameplates", 0)
-		end
-	end
+	ApplyCombatOption()
 	UpdatePlateBlacklist()
 end
 
+local function RefreshConfig()
+	RefreshColorCache()
+	ApplyCombatOption()
+	for frame in pairs(frames) do
+		if frame.hp then
+			UpdateObjects(frame.hp)
+			ShowHealth(frame)
+			if frame.raidicon then
+				frame.raidicon:SetSize((C.Nameplate.Height * 2) + 8, (C.Nameplate.Height * 2) + 8)
+				frame.raidicon:SetPoint("BOTTOM", frame.hp, "TOP", 0, C.Nameplate.Auras == true and 38 or 16)
+			end
+			if frame.cb and frame.cb:IsShown() then
+				UpdateCastSpell(frame.cb)
+			end
+		end
+	end
+	if K.NamePlateAuras_RefreshConfig then
+		K.NamePlateAuras_RefreshConfig()
+	end
+end
+K.Nameplate_RefreshConfig = RefreshConfig
+
+if K.OnConfigChange then
+	K.OnConfigChange("Nameplate", function(group, option)
+		if option == "Enable" then
+			return false
+		end
+		if K.ScheduleConfigApply then
+			K.ScheduleConfigApply("NameplateConfig", 0.1, RefreshConfig)
+		else
+			RefreshConfig()
+		end
+		return true
+	end)
+end
+
+ApplyCombatOption()
 UpdatePlateBlacklist()
 end
 

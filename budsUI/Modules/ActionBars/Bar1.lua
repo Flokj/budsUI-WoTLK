@@ -13,18 +13,22 @@ local HasVehicleActionBar = HasVehicleActionBar
 local bar = CreateFrame("Frame", "Bar1Holder", ActionBarAnchor, "SecureHandlerStateTemplate")
 bar:SetAllPoints(ActionBarAnchor)
 
-for i = 1, 12 do
-	local button = _G["ActionButton"..i]
-	button:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
-	button:ClearAllPoints()
-	button:SetParent(Bar1Holder)
-	if i == 1 then
-		button:SetPoint("BOTTOMLEFT", Bar1Holder, 0, 0)
-	else
-		local previous = _G["ActionButton"..i-1]
-		button:SetPoint("LEFT", previous, "RIGHT", C.ActionBar.ButtonSpace, 0)
+local function LayoutBar1()
+	for i = 1, 12 do
+		local button = _G["ActionButton"..i]
+		button:SetSize(C.ActionBar.ButtonSize, C.ActionBar.ButtonSize)
+		button:ClearAllPoints()
+		button:SetParent(Bar1Holder)
+		if i == 1 then
+			button:SetPoint("BOTTOMLEFT", Bar1Holder, 0, 0)
+		else
+			local previous = _G["ActionButton"..i-1]
+			button:SetPoint("LEFT", previous, "RIGHT", C.ActionBar.ButtonSpace, 0)
+		end
 	end
 end
+K.ActionBarLayoutBar1 = LayoutBar1
+LayoutBar1()
 
 local Page = {
 	["DRUID"] = "[bonusbar:1,nostealth] 7; [bonusbar:1,stealth] 8; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10;",

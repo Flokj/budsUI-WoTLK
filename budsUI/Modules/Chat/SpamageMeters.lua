@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Chat.Enable ~= true or C.Chat.DamageMeterSpam ~= true then return end
+if C.Chat.Enable ~= true then return end
 
 local ipairs = ipairs
 local match = string.match
@@ -133,6 +133,7 @@ function SetItemRef(link, text, button, frame)
 end
 
 local function ParseChatEvent(self, event, message, sender, ...)
+	if C.Chat.DamageMeterSpam ~= true then return end
 	for _, value in ipairs(events) do
 		if event == value then
 			local isRecount, isFirstLine, newMessage = FilterLine(event, sender, message)

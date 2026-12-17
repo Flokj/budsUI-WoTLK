@@ -7,12 +7,65 @@ local _G = _G
 local hooksecurefunc = hooksecurefunc
 local CreateFrame = CreateFrame
 local UIParent = UIParent
+local InCombatLockdown = InCombatLockdown
 
-if C.ActionBar.PetBarHide then PetActionBarAnchor:Hide() return end
-
--- Create bar
+-- Create bar (always; PetBarHide only toggles visibility, so it can be changed live)
 local bar = CreateFrame("Frame", "PetHolder", UIParent, "SecureHandlerStateTemplate")
 bar:SetAllPoints(PetActionBarAnchor)
+
+local driverOn = false
+
+local function LayoutPet(live)
+	if InCombatLockdown() and live then
+		return
+	end
+	local scale = C.ActionBar.PetBarScale or 0.7
+	local horizontal = C.ActionBar.PetBarHorizontal == true
+	local space = C.ActionBar.ButtonSpace
+	for i = 1, 10 do
+		local button = _G["PetActionButton"..i]
+		button:ClearAllPoints()
+		if button:GetParent() ~= PetHolder then
+			button:SetParent(PetHolder)
+		end
+		button:SetScale(scale)
+		if i == 1 then
+			if horizontal then
+				button:SetPoint("BOTTOMLEFT", 0, 0)
+			else
+				button:SetPoint("TOPLEFT", 0, 0)
+			end
+		else
+			if horizontal then
+				button:SetPoint("LEFT", _G["PetActionButton"..(i-1)], "RIGHT", space, 0)
+			else
+				button:SetPoint("TOP", _G["PetActionButton"..(i-1)], "BOTTOM", 0, -space)
+			end
+		end
+		if not live then
+			button:Show()
+			bar:SetAttribute("addchild", button)
+		end
+	end
+	if C.ActionBar.PetBarHide then
+		if driverOn and _G.UnregisterStateDriver then
+			pcall(_G.UnregisterStateDriver, bar, "visibility")
+			driverOn = false
+		end
+		bar:Hide()
+	else
+		if not driverOn then
+			RegisterStateDriver(bar, "visibility", "[pet,novehicleui,nobonusbar:5] show; hide")
+			driverOn = true
+		end
+		if not live then
+			bar:Show()
+		elseif _G.PetHasActionBar and _G.PetHasActionBar() then
+			bar:Show()
+		end
+	end
+end
+K.ActionBarLayoutPet = LayoutPet
 
 bar:RegisterEvent("PET_BAR_HIDE")
 bar:RegisterEvent("PET_BAR_UPDATE")
@@ -28,31 +81,7 @@ bar:RegisterEvent("UNIT_PET")
 bar:SetScript("OnEvent", function(self, event, arg1)
 	if event == "PLAYER_LOGIN" then
 		PetActionBarFrame.showgrid = 1
-
-		local button
-		for i = 1, 10 do
-			button = _G["PetActionButton"..i]
-			button:ClearAllPoints()
-			button:SetParent(PetHolder)
-
-			button:SetScale(C.ActionBar.PetBarScale or 0.7)
-			if i == 1 then
-				if C.ActionBar.PetBarHorizontal == true then
-					button:SetPoint("BOTTOMLEFT", 0, 0)
-				else
-					button:SetPoint("TOPLEFT", 0, 0)
-				end
-			else
-				if C.ActionBar.PetBarHorizontal == true then
-					button:SetPoint("LEFT", _G["PetActionButton"..i-1], "RIGHT", C.ActionBar.ButtonSpace, 0)
-				else
-					button:SetPoint("TOP", _G["PetActionButton"..i-1], "BOTTOM", 0, -C.ActionBar.ButtonSpace)
-				end
-			end
-			button:Show()
-			self:SetAttribute("addchild", button)
-		end
-		RegisterStateDriver(self, "visibility", "[pet,novehicleui,nobonusbar:5] show; hide")
+		LayoutPet()
 		hooksecurefunc("PetActionBar_Update", K.PetBarUpdate)
 		K.StylePet()
 	elseif event == "PET_BAR_UPDATE" or event == "UNIT_PET" and arg1 == "player"

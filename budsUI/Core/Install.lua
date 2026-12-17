@@ -549,12 +549,8 @@ Install:SetScript("OnEvent", function(self, event, addon)
 		StaticPopup_Show("DISABLE_UI")
 	else
 		-- Is this causing crashes?
-		if C.General.MultisampleCheck == true then
-			local Multisample = GetCVar("gxMultisample")
-			if Multisample ~= "1" then
-				K.SafeSetCVar("gxMultisample", 1)
-				StaticPopup_Show("RESTART_GFX")
-			end
+		if K.ApplyGeneralMultisample then
+			K.ApplyGeneralMultisample()
 		end
 
 		-- Install default if we never ran budsUI on this character
@@ -564,10 +560,40 @@ Install:SetScript("OnEvent", function(self, event, addon)
 	end
 
 	-- Welcome message
-	if C.General.WelcomeMessage == true then
-		print("|cffffe02e"..L_WELCOME_LINE_1..K.Version.." "..K.Client..", "..format("|cff%02x%02x%02x%s|r", K.Color.r * 255, K.Color.g * 255, K.Color.b * 255, K.Name)..".|r")
-		print("|cffffe02e"..L_WELCOME_LINE_2_1.."|cffffe02e"..L_WELCOME_LINE_2_2.."|r")
+	if K.PrintGeneralWelcome then
+		K.PrintGeneralWelcome()
 	end
 
 	self:UnregisterEvent("ADDON_LOADED")
 end)
+
+function K.ApplyGeneralMultisample()
+	if C.General.MultisampleCheck ~= true then return end
+	if K.ScreenWidth and K.ScreenWidth < 1200 then return end
+	local multisample = GetCVar("gxMultisample")
+	if multisample ~= "1" then
+		K.SafeSetCVar("gxMultisample", 1)
+		StaticPopup_Show("RESTART_GFX")
+	end
+end
+
+function K.PrintGeneralWelcome()
+	if C.General.WelcomeMessage ~= true then return end
+	print("|cffffe02e"..L_WELCOME_LINE_1..K.Version.." "..K.Client..", "..format("|cff%02x%02x%02x%s|r", K.Color.r * 255, K.Color.g * 255, K.Color.b * 255, K.Name)..".|r")
+	print("|cffffe02e"..L_WELCOME_LINE_2_1.."|cffffe02e"..L_WELCOME_LINE_2_2.."|r")
+end
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("General", function(option)
+		if option == "WelcomeMessage" then
+			if C.General.WelcomeMessage == true and K.PrintGeneralWelcome then K.PrintGeneralWelcome() end
+		elseif option == "MultisampleCheck" then
+			if K.ApplyGeneralMultisample then K.ApplyGeneralMultisample() end
+		elseif option == "BubbleFontSize" then
+			if K.BubbleRelayout then K.BubbleRelayout() end
+		end
+	end, {
+		options = { WelcomeMessage = true, MultisampleCheck = true, BubbleFontSize = true },
+		reload = { AutoScale = true, UIScale = true, ReplaceBlizzardFonts = true, BubbleBackdrop = true },
+	})
+end

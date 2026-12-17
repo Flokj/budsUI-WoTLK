@@ -43,11 +43,12 @@ end
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
 frame:SetScript("OnEvent", function(self, event, ...)
-	if C.Tooltip.Enable ~= true or C.Tooltip.ArenaExperience ~= true then return end
+	if C.Tooltip.Enable ~= true then return end
 	if event == "ADDON_LOADED" then
 		if ... then
 			frame:UnregisterEvent("ADDON_LOADED")
 			tooltip:HookScript("OnTooltipSetUnit", function()
+				if C.Tooltip.ArenaExperience ~= true then return end
 				if InCombatLockdown() or (AchievementFrame and AchievementFrame:IsShown()) then return end
 
 				local _, unit = tooltip:GetUnit()

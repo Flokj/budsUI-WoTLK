@@ -1,16 +1,64 @@
 -- budsUI :: Modules/Skins/Blizzard/CharacterStats.lua
 
 local K, C, L, _ = select(2, ...):unpack()
-if not C["Skins"].CharacterStats then return end
 
 local module = CreateFrame("Frame", "EnhancedCharacterFrameModule")
 module.Initialized = false
 
-local function Kill(frame)
+local function HideOriginalFrame(frame)
 	if not frame then return end
+	if not frame.__budsOrigShow then
+		frame.__budsOrigShow = frame.Show
+	end
+	frame.__budsHiddenByBuds = true
 	frame:Hide()
 	frame.Show = frame.Hide
-	if frame.UnregisterAllEvents then frame:UnregisterAllEvents() end
+end
+
+local function RestoreOriginalFrame(frame)
+	if not frame or not frame.__budsHiddenByBuds then return end
+	frame.Show = frame.__budsOrigShow or nil
+	frame.__budsHiddenByBuds = nil
+	if PaperDollFrame and PaperDollFrame:IsShown() then
+		frame:Show()
+	end
+end
+
+local function SaveModelLayout(frame)
+	local points = {}
+	for i = 1, frame:GetNumPoints() do
+		points[i] = { frame:GetPoint(i) }
+	end
+	return { points = points, width = frame:GetWidth(), height = frame:GetHeight() }
+end
+
+local function RestoreModelLayout(frame, layout)
+	if not frame or not layout then return end
+	frame:ClearAllPoints()
+	for i = 1, #layout.points do
+		local point = layout.points[i]
+		if point[1] then
+			frame:SetPoint(point[1], point[2], point[3], point[4], point[5])
+		end
+	end
+	if layout.width and layout.height then
+		frame:SetSize(layout.width, layout.height)
+	end
+end
+
+local function HideOriginalFramesOnly()
+	HideOriginalFrame(CharacterAttributesFrame)
+	HideOriginalFrame(CharacterResistanceFrame)
+	if PersonalGearScore then HideOriginalFrame(PersonalGearScore) end
+	if GearScore2 then HideOriginalFrame(GearScore2) end
+end
+
+local function ApplyCharacterStatsLayout()
+	HideOriginalFramesOnly()
+	module.ModelLayout = SaveModelLayout(CharacterModelFrame)
+	CharacterModelFrame:ClearAllPoints()
+	CharacterModelFrame:SetSize(231, 320)
+	CharacterModelFrame:SetPoint("TOPLEFT", CharacterFrame, "TOPLEFT", 66, -78)
 end
 
 local ITEM_LEVEL_TITLE = ITEM_LEVEL and (ITEM_LEVEL:gsub("%%d.*", ""):match("^%s*(.-)%s*$")) or "Item Level"
@@ -1046,27 +1094,25 @@ local function PaperDollStatCategory_OnDragStop(self)
 end
 
 function module:Initialize()
-	Kill(CharacterAttributesFrame)
-	Kill(CharacterResistanceFrame)
-
-	if PersonalGearScore then Kill(PersonalGearScore) end
-	if GearScore2 then Kill(GearScore2) end
-
-	CharacterModelFrame:ClearAllPoints()
-	CharacterModelFrame:SetSize(231, 320)
-	CharacterModelFrame:SetPoint("TOPLEFT", CharacterFrame, "TOPLEFT", 66, -78)
+	if self.Initialized then return end
 
 	local RightPanel = CreateFrame("Frame", "EnhancedCharRightPanel", CharacterFrame, "UIPanelDialogTemplate")
 	RightPanel:SetSize(210, 424)
 	RightPanel:SetPoint("TOPLEFT", CharacterFrame, "TOPLEFT", 350, -12)
+	module.RightPanel = RightPanel
 
 	local expandButton = CreateFrame("Button", "EnhancedCharExpandButton", PaperDollFrame, "UIPanelButtonTemplate")
 	expandButton:SetSize(50, 20)
 	expandButton:SetPoint("BOTTOMRIGHT", -43, 86)
 	expandButton:SetText("Stats")
+	module.ExpandButton = expandButton
 
 	local isExpanded = true
 	local function TogglePanel(expand)
+		if C.Skins.CharacterStats ~= true then
+			RightPanel:Hide()
+			return
+		end
 		if expand == nil then expand = not isExpanded end
 		isExpanded = expand
 		local ok, data = pcall(CharStatsData)
@@ -1157,6 +1203,10 @@ function module:Initialize()
 	end
 
 	PaperDollFrame:HookScript("OnShow", function()
+		if C.Skins.CharacterStats ~= true then
+			RightPanel:Hide()
+			return
+		end
 		local hidden = false
 		local ok, data = pcall(CharStatsData)
 		if ok and data then hidden = data.panelHidden end
@@ -1189,22 +1239,80 @@ local function QueuedUpdate(self)
 	self:SetScript("OnUpdate", nil)
 end
 
+local eventsRegistered = false
+local function RegisterModuleEvents()
+	if eventsRegistered then return end
+	eventsRegistered = true
+	for name in pairs(UNIT_EVENTS) do
+		module:RegisterEvent(name)
+	end
+	module:RegisterEvent("COMBAT_RATING_UPDATE")
+	module:RegisterEvent("PLAYER_DAMAGE_DONE_MODS")
+	module:RegisterEvent("PLAYER_TALENT_UPDATE")
+	module:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+	module:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+end
+
+local function StopModuleEvents()
+	eventsRegistered = false
+	for name in pairs(UNIT_EVENTS) do
+		module:UnregisterEvent(name)
+	end
+	module:UnregisterEvent("COMBAT_RATING_UPDATE")
+	module:UnregisterEvent("PLAYER_DAMAGE_DONE_MODS")
+	module:UnregisterEvent("PLAYER_TALENT_UPDATE")
+	module:UnregisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+	module:UnregisterEvent("PLAYER_EQUIPMENT_CHANGED")
+	module:SetScript("OnUpdate", nil)
+end
+
+function K.CharacterStats_Apply(enabled)
+	if enabled then
+		if not module.Initialized then
+			if InCombatLockdown and InCombatLockdown() then return end
+			local ok = pcall(module.Initialize, module)
+			if not ok or not module.Initialized then return end
+		end
+		ApplyCharacterStatsLayout()
+		if module.RightPanel then module.RightPanel:Show() end
+		if module.ExpandButton then module.ExpandButton:Show() end
+		RegisterModuleEvents()
+		if PaperDollFrame and PaperDollFrame:IsShown() then
+			module:PaperDollFrame_SetLevel()
+			module:PaperDoll_InitStatCategories()
+			module:PaperDollFrame_UpdateStats()
+		end
+	else
+		if module.RightPanel then module.RightPanel:Hide() end
+		if module.ExpandButton then module.ExpandButton:Hide() end
+		RestoreModelLayout(CharacterModelFrame, module.ModelLayout)
+		RestoreOriginalFrame(CharacterAttributesFrame)
+		RestoreOriginalFrame(CharacterResistanceFrame)
+		RestoreOriginalFrame(PersonalGearScore)
+		RestoreOriginalFrame(GearScore2)
+		StopModuleEvents()
+	end
+end
+
 module:RegisterEvent("PLAYER_LOGIN")
+module:RegisterEvent("ADDON_LOADED")
 module:SetScript("OnEvent", function(self, event, unit)
 	if event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
-		self:Initialize()
-
-		for name in pairs(UNIT_EVENTS) do
-			self:RegisterEvent(name)
+		if C.Skins.CharacterStats == true then
+			K.CharacterStats_Apply(true)
 		end
-		self:RegisterEvent("COMBAT_RATING_UPDATE")
-		self:RegisterEvent("PLAYER_DAMAGE_DONE_MODS")
-		self:RegisterEvent("PLAYER_TALENT_UPDATE")
-		self:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
-		self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 		return
 	end
+
+	if event == "ADDON_LOADED" then
+		if module.Initialized and C.Skins.CharacterStats == true then
+			HideOriginalFramesOnly()
+		end
+		return
+	end
+
+	if not module.Initialized then return end
 
 	if event == "ACTIVE_TALENT_GROUP_CHANGED" then
 		if PaperDollFrame and PaperDollFrame:IsVisible() then

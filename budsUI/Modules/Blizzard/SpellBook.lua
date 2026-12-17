@@ -1216,6 +1216,17 @@ local function Initialize()
 end
 
 Initialize()
+
+K.SpellBook_ApplyFilters = function()
+	if frame and layout then
+		layout()
+	end
+end
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("Blizzard", function()
+		if K.SpellBook_ApplyFilters then K.SpellBook_ApplyFilters() end
+	end, { options = { SpellBookHidePassive = true, SpellBookHideAuras = true, SpellBookHideTotems = true } })
+end
 end
 
 local initFrame = CreateFrame("Frame")
