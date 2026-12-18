@@ -210,6 +210,13 @@ class SpellIDLiveTests(unittest.TestCase):
         rt.scalar("C.Tooltip.SpellID = true; K.NotifyConfigChange('Tooltip', 'SpellID'); runTimers()")
         self.assertIsNotNone(rt.scalar("return GameTooltip:GetScript('OnTooltipSetSpell')"))
 
+    def test_master_enable_toggles_hooks_live(self):
+        rt = SpellIDRuntime()
+        rt.scalar("C.Tooltip.Enable = false; C.Tooltip.SpellID = true; K.SpellID_Apply()")
+        self.assertIsNone(rt.scalar("return GameTooltip:GetScript('OnTooltipSetSpell')"))
+        rt.scalar("C.Tooltip.Enable = true; K.NotifyConfigChange('Tooltip', 'Enable'); runTimers()")
+        self.assertIsNotNone(rt.scalar("return GameTooltip:GetScript('OnTooltipSetSpell')"))
+
 
 INTERRUPT_PRELUDE = """
 C.Announcements = { Interrupt = true }

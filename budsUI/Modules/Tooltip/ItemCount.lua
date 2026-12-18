@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local GetItemCount = GetItemCount
 local CreateFrame = CreateFrame
@@ -15,7 +14,7 @@ end
 --	Item count in tooltip(by Tukz)
 GameTooltip:HookScript("OnTooltipCleared", function(self) self.UIItemTooltip = nil end)
 GameTooltip:HookScript("OnTooltipSetItem", function(self)
-	if C.Tooltip.ItemCount ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.ItemCount ~= true then return end
 	if ItemCountConfig and not self.UIItemTooltip and ItemCountConfig.count then
 		local _, link = self:GetItem()
 		local inBags = GetItemCount(link)

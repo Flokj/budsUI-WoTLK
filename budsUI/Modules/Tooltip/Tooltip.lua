@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local _G = _G
 local gsub, find, format = string.gsub, string.find, string.format
@@ -37,12 +36,27 @@ local GameTooltip, GameTooltipStatusBar = _G["GameTooltip"], _G["GameTooltipStat
 local NeedBackdropBorderRefresh = false
 local Tooltip = CreateFrame("Frame", nil, UIParent)
 local Tooltips = {GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2, ShoppingTooltip3, WorldMapTooltip}
+local savedBackdrops = {}
+local function RememberBackdrop(frame)
+	if savedBackdrops[frame] == nil then
+		local bd = frame.GetBackdrop and frame:GetBackdrop()
+		savedBackdrops[frame] = bd and CopyTable(bd) or false
+	end
+end
+local function RestoreBackdrops()
+	for frame, bd in pairs(savedBackdrops) do
+		if bd == false then
+			frame:SetBackdrop(nil)
+		else
+			frame:SetBackdrop(bd)
+		end
+	end
+	wipe(savedBackdrops)
+end
 
 local TipAnchor = CreateFrame("Frame", "TooltipAnchor", UIParent)
 TipAnchor:SetSize(200, 40)
 TipAnchor:SetPoint(unpack(C.Position.Tooltip))
-
-LFDSearchStatus:SetFrameStrata("TOOLTIP")
 
 local classification = {
 	worldboss = "|cffAF5050Boss|r",
@@ -52,6 +66,7 @@ local classification = {
 }
 
 hooksecurefunc("GameTooltip_SetDefaultAnchor", function(self, parent)
+	if C.Tooltip.Enable ~= true then return end
 	if C.Tooltip.Cursor == true then
 		self:SetOwner(parent, "ANCHOR_CURSOR")
 	else
@@ -63,6 +78,13 @@ end)
 
 local lastAlpha, lastBagState = -1, nil
 GameTooltip:HookScript("OnUpdate", function(self)
+	if C.Tooltip.Enable ~= true then
+		if lastAlpha ~= -1 then
+			self:SetAlpha(1)
+			lastAlpha, lastBagState = -1, nil
+		end
+		return
+	end
 	local anchor = self:GetAnchorType()
 	if anchor == "ANCHOR_CURSOR" then
 		if NeedBackdropBorderRefresh == true and C.Tooltip.Cursor ~= true then
@@ -127,7 +149,12 @@ local function GetColor(unit)
 	end
 end
 
+local origStatusBarOnValueChanged = GameTooltipStatusBar:GetScript("OnValueChanged")
 GameTooltipStatusBar:SetScript("OnValueChanged", function(self, value)
+	if C.Tooltip.Enable ~= true then
+		if origStatusBarOnValueChanged then return origStatusBarOnValueChanged(self, value) end
+		return
+	end
 	if not value then
 		return
 	end
@@ -182,19 +209,62 @@ end
 end)
 
 local healthBar = GameTooltipStatusBar
-healthBar:ClearAllPoints()
-healthBar:SetHeight(6)
-healthBar:SetPoint("BOTTOMLEFT", healthBar:GetParent(), "TOPLEFT", 4, 1)
-healthBar:SetPoint("BOTTOMRIGHT", healthBar:GetParent(), "TOPRIGHT", -4, 1)
-healthBar:SetStatusBarTexture(C.Media.Texture)
+local healthBarBG
+local healthBarStyled = false
+local healthBarOriginal
+local function SaveHealthBar()
+	if healthBarOriginal then return end
+	healthBarOriginal = { points = {} }
+	if healthBar.GetNumPoints then
+		for i = 1, healthBar:GetNumPoints() do
+			healthBarOriginal.points[i] = { healthBar:GetPoint(i) }
+		end
+	end
+	if healthBar.GetHeight then healthBarOriginal.height = healthBar:GetHeight() end
+	local tex = healthBar.GetStatusBarTexture and healthBar:GetStatusBarTexture()
+	if tex and tex.GetTexture then healthBarOriginal.texture = tex:GetTexture() end
+end
+local function ApplyHealthBarSkin()
+	if healthBarStyled then return end
+	healthBarStyled = true
+	SaveHealthBar()
+	healthBar:ClearAllPoints()
+	healthBar:SetHeight(6)
+	healthBar:SetPoint("BOTTOMLEFT", healthBar:GetParent(), "TOPLEFT", 4, 1)
+	healthBar:SetPoint("BOTTOMRIGHT", healthBar:GetParent(), "TOPRIGHT", -4, 1)
+	healthBar:SetStatusBarTexture(C.Media.Texture)
 
-local healthBarBG = CreateFrame("Frame", "StatusBarBG", healthBar)
-healthBarBG:SetFrameLevel(healthBar:GetFrameLevel() - 1)
-healthBarBG:SetPoint("TOPLEFT", -1, 1)
-healthBarBG:SetPoint("BOTTOMRIGHT", 1, -1)
-healthBarBG:CreatePixelShadow(2)
-healthBarBG:SetBackdrop(K.BorderBackdrop)
-healthBarBG:SetBackdropColor(unpack(C.Media.Backdrop_Color))
+	if not healthBarBG then
+		healthBarBG = CreateFrame("Frame", "StatusBarBG", healthBar)
+		healthBarBG:SetFrameLevel(healthBar:GetFrameLevel() - 1)
+		healthBarBG:SetPoint("TOPLEFT", -1, 1)
+		healthBarBG:SetPoint("BOTTOMRIGHT", 1, -1)
+		healthBarBG:CreatePixelShadow(2)
+		healthBarBG:SetBackdrop(K.BorderBackdrop)
+		healthBarBG:SetBackdropColor(unpack(C.Media.Backdrop_Color))
+	else
+		healthBarBG:Show()
+	end
+end
+local function RestoreHealthBar()
+	if healthBarBG then healthBarBG:Hide() end
+	if healthBar.text then healthBar.text:Hide() end
+	if not healthBarOriginal then return end
+	if healthBarOriginal.points and #healthBarOriginal.points > 0 then
+		healthBar:ClearAllPoints()
+		for _, p in ipairs(healthBarOriginal.points) do
+			if p[2] then
+				healthBar:SetPoint(p[1], p[2], p[3], p[4], p[5])
+			else
+				healthBar:SetPoint(p[1], p[4], p[5])
+			end
+		end
+	end
+	if healthBarOriginal.height then healthBar:SetHeight(healthBarOriginal.height) end
+	if healthBarOriginal.texture then healthBar:SetStatusBarTexture(healthBarOriginal.texture) end
+	healthBarStyled = false
+end
+if C.Tooltip.Enable == true then ApplyHealthBarSkin() end
 
 -- Raid icon
 local ricon = GameTooltip:CreateTexture("GameTooltipRaidIcon", "OVERLAY")
@@ -237,6 +307,7 @@ local function AddTargetedBy()
 end
 
 GameTooltip:HookScript("OnTooltipSetUnit", function(self)
+	if C.Tooltip.Enable ~= true then return end
 	local lines = self:NumLines()
 	local GMF = GetMouseFocus()
 	local unit = (select(2, self:GetUnit())) or (GMF and GMF:GetAttribute("unit"))
@@ -346,7 +417,7 @@ end)
 
 -- Adds guild rank to tooltips(GuildRank by Meurtcriss)
 GameTooltip:HookScript("OnTooltipSetUnit", function(self, ...)
-	if C.Tooltip.Rank ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.Rank ~= true then return end
 	-- Get the unit
 	local _, unit = self:GetUnit()
 	if not unit then
@@ -365,6 +436,7 @@ GameTooltip:HookScript("OnTooltipSetUnit", function(self, ...)
 end)
 
 local BorderColor = function(self)
+	if C.Tooltip.Enable ~= true then return end
 	local GMF = GetMouseFocus()
 	local unit = (select(2, self:GetUnit())) or (GMF and GMF:GetAttribute("unit"))
 
@@ -408,23 +480,30 @@ local BorderColor = function(self)
 end
 
 local SetStyle = function(self)
+	if C.Tooltip.Enable ~= true then return end
 	self:SetBackdropColor(unpack(C.Media.Backdrop_Color))
 	self:SetBackdropBorderColor(unpack(C.Media.Border_Color))
 	BorderColor(self)
 end
 
-Tooltip:RegisterEvent("PLAYER_ENTERING_WORLD")
-Tooltip:SetScript("OnEvent", function(self)
+local skinHooksInstalled = false
+local function ApplyTooltipSkin()
+	ApplyHealthBarSkin()
+	LFDSearchStatus:SetFrameStrata("TOOLTIP")
 	for _, tt in pairs(Tooltips) do
+		RememberBackdrop(tt)
 		tt:SetBackdrop(K.Backdrop)
-		tt:SetScale(C.Tooltip.Scale)
-		tt:HookScript("OnShow", SetStyle)
+		tt:SetScale((C.Tooltip.Enable == true and C.Tooltip.Scale) or 1)
+		if not skinHooksInstalled then
+			tt:HookScript("OnShow", SetStyle)
+		end
 	end
 
 	for i = 1, UIDROPDOWNMENU_MAXLEVELS do
 		for _, suffix in next, { "Backdrop", "MenuBackdrop" } do
 			local frame = _G["DropDownList" .. i .. suffix]
 			if frame then
+				RememberBackdrop(frame)
 				frame:SetBackdrop(K.Backdrop)
 				frame:SetBackdropColor(unpack(C.Media.Backdrop_Color))
 				frame:SetBackdropBorderColor(unpack(C.Media.Border_Color))
@@ -435,42 +514,62 @@ Tooltip:SetScript("OnEvent", function(self)
 	for _, menuName in next, { "ChatMenu", "EmoteMenu", "LanguageMenu", "VoiceMacroMenu" } do
 		local menu = _G[menuName]
 		if menu then
+			RememberBackdrop(menu)
 			menu:SetBackdrop(K.Backdrop)
 			local function Paint(self)
 				self:SetBackdropColor(unpack(C.Media.Backdrop_Color))
 				self:SetBackdropBorderColor(unpack(C.Media.Border_Color))
 			end
 			Paint(menu)
-			menu:HookScript("OnShow", Paint)
+			if not skinHooksInstalled then
+				menu:HookScript("OnShow", Paint)
+			end
 		end
 	end
+	skinHooksInstalled = true
+end
 
-	--FriendsTooltip:SetBackdrop(K.Backdrop)
+local function CombatHideActionButtonsTooltip(self)
+	if C.Tooltip.Enable == true and C.Tooltip.HideButtons == true and not IsShiftKeyDown() then
+		self:Hide()
+	end
+end
+hooksecurefunc(GameTooltip, "SetAction", CombatHideActionButtonsTooltip)
+hooksecurefunc(GameTooltip, "SetPetAction", CombatHideActionButtonsTooltip)
+hooksecurefunc(GameTooltip, "SetShapeshift", CombatHideActionButtonsTooltip)
 
+Tooltip:RegisterEvent("PLAYER_ENTERING_WORLD")
+Tooltip:SetScript("OnEvent", function(self, event)
+	if event ~= "PLAYER_ENTERING_WORLD" then return end
 	self:UnregisterEvent("PLAYER_ENTERING_WORLD")
 	self:SetScript("OnEvent", nil)
-
-	local CombatHideActionButtonsTooltip = function(self)
-		if C.Tooltip.HideButtons == true and not IsShiftKeyDown() then
-			self:Hide()
-		end
+	if C.Tooltip.Enable == true then
+		ApplyTooltipSkin()
 	end
-	hooksecurefunc(GameTooltip, "SetAction", CombatHideActionButtonsTooltip)
-	hooksecurefunc(GameTooltip, "SetPetAction", CombatHideActionButtonsTooltip)
-	hooksecurefunc(GameTooltip, "SetShapeshift", CombatHideActionButtonsTooltip)
 end)
 
 function K.TooltipApplyScale()
+	local scale = (C.Tooltip.Enable == true and C.Tooltip.Scale) or 1
 	for _, tt in pairs(Tooltips) do
-		tt:SetScale(C.Tooltip.Scale or 1)
+		tt:SetScale(scale)
 	end
 end
-K.TooltipApplyScale()
+K.Tooltip_Apply = function()
+	if C.Tooltip.Enable == true then
+		ApplyHealthBarSkin()
+		ApplyTooltipSkin()
+		K.TooltipApplyScale()
+	else
+		RestoreHealthBar()
+		RestoreBackdrops()
+		GameTooltip:SetAlpha(1)
+		K.TooltipApplyScale()
+	end
+end
+if C.Tooltip.Enable == true then K.TooltipApplyScale() end
 
 if K.RegisterConfigLive then
-	K.RegisterConfigLive("Tooltip", function()
-		if K.TooltipApplyScale then K.TooltipApplyScale() end
-	end, { reload = { Enable = true } })
+	K.RegisterConfigLive("Tooltip", K.Tooltip_Apply)
 end
 end
 

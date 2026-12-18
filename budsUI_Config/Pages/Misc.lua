@@ -117,7 +117,7 @@ ns.RegisterPage({
 		}),
 		{ header = L_GUI_THREATMETER or "Threat Meter" },
 		TM("Enable", L_GUI_THREATMETER_ENABLE or "Enable", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable threat meter on your target.",
 		}),
 		TM("Width", L_GUI_THREATMETER_WIDTH or "Bar width", {

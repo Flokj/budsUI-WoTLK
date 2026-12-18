@@ -26,7 +26,7 @@ ns.RegisterPage({
 	schema = {
 		{ header = L_GUI_COOLDOWN or "Cooldown" },
 		T("Enable", L_GUI_COOLDOWN_ENABLE or "Enable", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Enable UI cooldown module.",
 		}),
 		T("FontSize", L_GUI_COOLDOWN_FONT_SIZE or "Action bars font size", {

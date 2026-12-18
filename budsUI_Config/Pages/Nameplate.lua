@@ -13,7 +13,7 @@ local function T(option, label, extra)
 end
 
 local generalSchema = {
-	{ header = UNIT_NAMEPLATES or "Nameplates" },
+	{ header = "Nameplates" },
 	T("Enable", L_GUI_NAMEPLATE_ENABLE or "Enable nameplates", {
 		type = "toggle", reload = true,
 	}),
@@ -307,7 +307,7 @@ end
 
 ns.RegisterPage({
 	key = "Nameplate",
-	name = UNIT_NAMEPLATES or "Nameplates",
+	name = "Nameplates",
 	order = 16,
 	tabs = {
 		{ key = "General", name = "General", schema = generalSchema },

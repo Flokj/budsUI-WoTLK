@@ -1,7 +1,6 @@
 local K, C = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 -- Target talent display (based on TipTacTalents by Aezay): talent data and tooltip
 -- presentation separate from the inspect queue; keep budsUI's text format and TipTac cache API.
@@ -66,7 +65,7 @@ end
 
 local freshData
 Inspect:RegisterTalentCallback(function(guid, unit, name)
-	if C.Tooltip.Talents ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.Talents ~= true then return end
 	local data = readTalents(true, guid, unit, name)
 	if not data then return end
 	store(data)
@@ -82,7 +81,7 @@ Inspect:RegisterTalentCallback(function(guid, unit, name)
 end)
 
 tooltip:HookScript("OnTooltipSetUnit", function(self)
-	if C.Tooltip.Talents ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.Talents ~= true then return end
 	local unit = tooltipUnit()
 	wipe(current)
 	if not unit or not UnitIsPlayer(unit) then return end

@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local select = select
 local format = string.format
@@ -27,7 +26,7 @@ local colors = {
 }
 
 local function SetHyperlink(tooltip, refString)
-	if C.Tooltip.Achievements ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.Achievements ~= true then return end
 	local output = {[0] = {}, [1] = {}}
 	if select(3, find(refString, "(%a-):")) ~= "achievement" then return end
 

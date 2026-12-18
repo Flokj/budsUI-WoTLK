@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 -- Clean ruRU tooltip(snt_rufix by Don Kaban, edited by ALZA)
 if K.Client ~= "ruRU" then return end
@@ -49,7 +48,7 @@ local function TranslateClass(text)
 end
 
 local function UpdateTooltip(self)
-	if not self:GetItem() then return end
+	if C.Tooltip.Enable ~= true or not self:GetItem() then return end
 	local tname = self:GetName()
 	for i = 3, self:NumLines() do
 		ttext = _G[tname.."TextLeft"..i]

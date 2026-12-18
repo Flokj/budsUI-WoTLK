@@ -1,7 +1,7 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Chat.Enable ~= true or C.Tooltip.Enable ~= true or IsAddOnLoaded("tekKompare") then return end
+if C.Chat.Enable ~= true or IsAddOnLoaded("tekKompare") then return end
 
 local _G = _G
 local match = string.match
@@ -12,6 +12,10 @@ local orig1, orig2, GameTooltip = {}, {}, GameTooltip
 local linktypes = {item = true, enchant = true, spell = true, quest = true, unit = true, talent = true, achievement = true, glyph = true, instancelock = true, currency = true}
 
 local function OnHyperlinkEnter(frame, link, ...)
+	if C.Tooltip.Enable ~= true then
+		if orig1[frame] then return orig1[frame](frame, link, ...) end
+		return
+	end
 	local linktype = link:match("^([^:]+)")
 	if linktype and linktypes[linktype] then
 		GameTooltip:SetOwner(frame, "ANCHOR_TOPLEFT", -3, 0)
@@ -23,6 +27,10 @@ local function OnHyperlinkEnter(frame, link, ...)
 end
 
 local function OnHyperlinkLeave(frame, link, ...)
+	if C.Tooltip.Enable ~= true then
+		if orig1[frame] then return orig1[frame](frame, link, ...) end
+		return
+	end
 	local linktype = link:match("^([^:]+)")
 	if linktype and linktypes[linktype] then
 		GameTooltip:Hide()

@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local gsub = string.gsub
 local match = string.match
@@ -12,7 +11,7 @@ local CreateFrame = CreateFrame
 local myTip = CreateFrame("GameTooltip", "InstanceLockTooltip", nil, "GameTooltipTemplate")
 
 local function ILockCompare(frame, link, ...)
-	if C.Tooltip.InstanceLock ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.InstanceLock ~= true then return end
 	if not frame or not link then return end
 
 	local linkType = match(link, "(instancelock):")
@@ -78,7 +77,7 @@ local function ILockCompare(frame, link, ...)
 end
 
 ItemRefTooltip:HookScript("OnDragStop", function(self, button)
-	if C.Tooltip.InstanceLock ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.InstanceLock ~= true then return end
 	if myTip:IsVisible() and (myTip:GetParent():GetName() == self:GetName()) then
 		local side = "left"
 		local rightDist = 0

@@ -1079,6 +1079,10 @@ local function MoverIsActive(mover)
 		return C.Misc and C.Misc.SoloQueue == true
 	elseif key == "CombatText" then
 		return C.CombatText and C.CombatText.Enable == true
+	elseif key == "CombatTextDamage" then
+		return C.CombatText and C.CombatText.Enable == true and C.CombatText.IncomingDamage ~= false
+	elseif key == "CombatTextHealing" then
+		return C.CombatText and C.CombatText.Enable == true and C.CombatText.IncomingHealing ~= false
 	elseif key == "ThreatMeter" then
 		return C.ThreatMeter and C.ThreatMeter.Enable == true
 	end

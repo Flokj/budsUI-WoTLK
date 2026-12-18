@@ -102,7 +102,7 @@ ns.RegisterPage({
 			desc = "Apply an outline to the chat tabs font.",
 		}),
 		T("CombatLog", L_GUI_CHAT_CL_TAB or "Combat Log tab", {
-			type = "toggle", reload = true,
+			type = "toggle",
 			desc = "Show Combat Log tab.",
 		}),
 		T("WhispSound", L_GUI_CHAT_WHISP or "Whisper sound", {

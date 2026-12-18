@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local _G = _G
 local match = string.match
@@ -20,7 +19,7 @@ local UnitDebuff = UnitDebuff
 local debuginfo = false
 local LABEL_HEX = "|cff3366ff"
 local function addLine(self, id, isItem)
-	if C.Tooltip.SpellID ~= true then return end
+	if C.Tooltip.Enable ~= true or C.Tooltip.SpellID ~= true then return end
 	for i = 1, self:NumLines() do
 		local line = _G[self:GetName().."TextLeft"..i]
 		if not line then break end
@@ -102,14 +101,14 @@ ShoppingTooltip2:HookScript("OnTooltipSetItem", attachItemTooltip)
 end
 
 function K.SpellID_Apply()
-	if C.Tooltip.SpellID == true then
+	if C.Tooltip.Enable == true and C.Tooltip.SpellID == true then
 		InstallSpellIDHooks()
 	end
 end
 K.SpellID_Apply()
 
 if K.RegisterConfigLive then
-	K.RegisterConfigLive("Tooltip", K.SpellID_Apply, { immediate = true, options = { SpellID = true } })
+	K.RegisterConfigLive("Tooltip", K.SpellID_Apply, { immediate = true, options = { SpellID = true, Enable = true } })
 end
 
 SlashCmdList.SHOWSPELLID = function()

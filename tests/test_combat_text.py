@@ -122,12 +122,39 @@ class CombatTextRuntime:
             self.cleu(event_type, "0xPLAYER", 0, "0xMOB", spell_id, "Shot", school, amount, 0, 0, 0, 0, 0, critical)
 
     def messages(self):
-        count = self.lua.eval("#(budsUICombatText.messages or {})")
+        return self.frame_messages("budsUICombatText")
+
+    def frame_messages(self, name):
+        count = self.lua.eval("#(_G[%r].messages or {})" % name)
         out = []
         for i in range(1, count + 1):
-            msg = self.lua.eval("budsUICombatText.messages[%d]" % i)
-            out.append({"text": msg.text, "r": msg.r, "g": msg.g, "b": msg.b})
+            msg = self.lua.eval("_G[%r].messages[%d]" % (name, i))
+            out.append({"text": msg["text"], "r": msg["r"], "g": msg["g"], "b": msg["b"]})
         return out
+
+    def clear_frame(self, name):
+        self.lua.execute("_G[%r]:Clear()" % name)
+
+    def cleu_full(self, event_type, source_guid, source_name, source_flags, dest_guid, dest_flags, *payload):
+        self.fire("COMBAT_LOG_EVENT_UNFILTERED", self.lua.eval("Test.now"), event_type,
+                  source_guid, source_name, source_flags, dest_guid, "Target", dest_flags, *payload)
+
+    def tick_spam(self, elapsed=0.6):
+        idx = self.lua.eval("""(function()
+            for i, f in ipairs(Test.frames) do
+                if f ~= budsUICombatText and f.scripts and f.scripts.OnUpdate then return i end
+            end
+        end)()""")
+        if idx is None:
+            idx = self.lua.eval("""(function()
+                for i, f in ipairs(Test.frames) do
+                    if f.scripts and f.scripts.OnUpdate then return i end
+                end
+            end)()""")
+        self.assert_spam = idx
+        if idx is not None:
+            self.lua.execute("Test.frames[%d].scripts.OnUpdate(Test.frames[%d], %s)" % (idx, idx, elapsed))
+        return idx
 
     def eval(self, code):
         return self.lua.eval(code)
@@ -368,7 +395,7 @@ class SpamMergeTests(unittest.TestCase):
         msgs = self.rt.messages()
         self.assertEqual(len(msgs), 1)
         self.assertTrue(msgs[0]["text"].startswith("600 |TIcon 12654:28:28:0:0:64:64:5:59:5:59|t"))
-        self.assertTrue(msgs[0]["text"].endswith("x 2|r"))
+        self.assertTrue(msgs[0]["text"].endswith("x2|r"))
 
     def test_merge_off_prints_immediately(self):
         self.rt.setopt("MergeAoeSpam", False)
@@ -386,6 +413,369 @@ class TestModeTests(unittest.TestCase):
         rt.eval("K.CombatText_ToggleTest(false)")
         self.assertTrue(rt.eval("budsUICombatText.scripts.OnUpdate == nil"))
         self.assertEqual(len(rt.messages()), 0)
+
+
+class IncomingTests(unittest.TestCase):
+    def test_incoming_spell_damage_frame(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingHealing", False)
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 1234, 0, 0, 0, 0, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextDamage")
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]["text"], "-1234 |TIcon 99999:28:28:0:0:64:64:5:59:5:59|t")
+        self.assertAlmostEqual(msgs[0]["r"], 1)
+        self.assertAlmostEqual(msgs[0]["g"], 0.5)
+        self.assertAlmostEqual(msgs[0]["b"], 0)
+        rt.cleu_full("SWING_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     500, 0, 1, 0, 0, 0, True)
+        msgs = rt.frame_messages("budsUICombatTextDamage")
+        self.assertEqual(len(msgs), 2)
+        self.assertEqual(msgs[1]["text"], "-500 |TInterface\\Icons\\INV_Sword_04:28:28:0:0:64:64:5:59:5:59|t")
+        self.assertAlmostEqual(msgs[1]["r"], 1)
+        self.assertAlmostEqual(msgs[1]["g"], 0.1)
+
+    def test_incoming_damage_colors_by_spell_school(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingHealing", False)
+        samples = [
+            (99999, "Frostbolt", 16, (0.5, 1, 1)),
+            (99998, "Shadowbolt", 32, (0.5, 0.5, 1)),
+            (99997, "Fireball", 4, (1, 0.7, 0.35)),
+        ]
+        for spell_id, name, school, expected in samples:
+            rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                         spell_id, name, school, 1000, 0, 0, 0, 0, 0, name == "Fireball")
+            msg = rt.frame_messages("budsUICombatTextDamage")[-1]
+            self.assertAlmostEqual(msg["r"], expected[0])
+            self.assertAlmostEqual(msg["g"], expected[1])
+            self.assertAlmostEqual(msg["b"], expected[2])
+
+    def test_incoming_damage_toggle_live_hides_frame_and_mover(self):
+        rt = CombatTextRuntime()
+        self.assertTrue(rt.eval("budsUICombatTextDamage:IsShown()"))
+        rt.setopt("IncomingDamage", False)
+        self.assertFalse(rt.eval("budsUICombatTextDamage:IsShown()"))
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 1234, 0, 0, 0, 0, 0, False)
+        self.assertEqual(len(rt.frame_messages("budsUICombatTextDamage")), 0)
+        rt.setopt("IncomingDamage", True)
+        self.assertTrue(rt.eval("budsUICombatTextDamage:IsShown()"))
+
+    def test_incoming_damage_threshold_live(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamageThreshold", 1000)
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 500, 0, 0, 0, 0, 0, False)
+        self.assertEqual(len(rt.frame_messages("budsUICombatTextDamage")), 0)
+        rt.setopt("IncomingDamageThreshold", 100)
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 500, 0, 0, 0, 0, 0, False)
+        self.assertEqual(len(rt.frame_messages("budsUICombatTextDamage")), 1)
+
+    def test_incoming_heal_shows_realm_stripped_class_colored_name(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", False)
+        rt.setopt("IncomingHealNames", True)
+        rt.setopt("IncomingHealClassColor", True)
+        rt.setopt("IncomingHealStripRealm", True)
+        rt.setopt("ShowOverheal", True)
+        rt.setopt("ShowOverhealSuffix", True)
+        rt.lua.execute("RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92, colorStr = 'ff3fc7eb' } }")
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer-Realm", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 100, 0, True)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]["text"], "|cff3fc7ebHealer|r +500 (overheal 100) |TIcon 12345:28:28:0:0:64:64:5:59:5:59|t")
+        self.assertAlmostEqual(msgs[0]["r"], 0.1)
+        self.assertAlmostEqual(msgs[0]["g"], 1)
+        self.assertAlmostEqual(msgs[0]["b"], 0.1)
+
+    def test_incoming_overheal_checkbox_and_suffix_are_independent(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", False)
+        rt.setopt("IncomingHealNames", False)
+        rt.setopt("Icons", False)
+        rt.setopt("ShowOverheal", True)
+        rt.setopt("ShowOverhealSuffix", False)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual(msgs[-1]["text"], "+500")
+        rt.setopt("ShowOverhealSuffix", True)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual(msgs[-1]["text"], "+500 (overheal 100)")
+        rt.setopt("ShowOverheal", False)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual(msgs[-1]["text"], "+400")
+        count = len(msgs)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 100, 100, 0, False)
+        self.assertEqual(len(rt.frame_messages("budsUICombatTextHealing")), count)
+
+    def test_incoming_direct_heals_are_never_merged(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", True)
+        rt.setopt("IncomingHealNames", False)
+        rt.setopt("Icons", False)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     49273, "Healing Wave", 2, 5000, 0, 0, False)
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     61301, "Riptide", 2, 600, 0, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual([m["text"] for m in msgs], ["+5000", "+600"])
+
+    def test_incoming_hot_ticks_merge_only_same_spell_and_healer(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", True)
+        rt.setopt("IncomingHealNames", False)
+        rt.setopt("Icons", False)
+        rt.cleu_full("SPELL_PERIODIC_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     61301, "Riptide", 2, 500, 0, 0, False)
+        rt.cleu_full("SPELL_PERIODIC_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     61301, "Riptide", 2, 300, 0, 0, False)
+        rt.cleu_full("SPELL_PERIODIC_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     48441, "Rejuvenation", 2, 700, 0, 0, False)
+        rt.cleu_full("SPELL_PERIODIC_HEAL", "0xOTHER", "Other", 0, "0xPLAYER", 0,
+                     61301, "Riptide", 2, 400, 0, 0, False)
+        self.assertEqual(len(rt.frame_messages("budsUICombatTextHealing")), 0)
+        self.assertIsNotNone(rt.tick_spam())
+        texts = sorted(m["text"] for m in rt.frame_messages("budsUICombatTextHealing"))
+        self.assertEqual(texts, sorted(["+800 |cffFFFFFFx2|r", "+700", "+400"]))
+
+    def test_incoming_non_base_periodic_is_not_merged(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", True)
+        rt.setopt("IncomingHealNames", False)
+        rt.setopt("Icons", False)
+        rt.cleu_full("SPELL_PERIODIC_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     99999, "Unknown HoT", 2, 500, 0, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual([m["text"] for m in msgs], ["+500"])
+
+    def test_totem_owner_maps_to_shaman_name(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", False)
+        rt.setopt("IncomingHealNames", True)
+        rt.setopt("IncomingHealClassColor", False)
+        rt.setopt("Icons", False)
+        rt.cleu_full("SPELL_SUMMON", "0xPLAYER", "Shaman", 0, "0xTOTEM", 0x2000)
+        rt.cleu_full("SPELL_HEAL", "0xTOTEM", "Healing Stream Totem", 0, "0xPLAYER", 0,
+                     52042, "Healing Stream Totem", 8, 300, 0, 0, False)
+        msgs = rt.frame_messages("budsUICombatTextHealing")
+        self.assertEqual(len(msgs), 1)
+        self.assertEqual(msgs[0]["text"], "Shaman +300")
+
+
+class OverkillOverhealTests(unittest.TestCase):
+    def test_outgoing_overkill_suffix_and_toggle(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Damage", True)
+        rt.setopt("Icons", False)
+        rt.setopt("ShowOverkill", True)
+        rt.cleu_full("SPELL_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     99999, "Spell", 4, 1500, 250, 0, 0, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "1500 (overkill: 250)")
+        rt.setopt("ShowOverkill", False)
+        rt.cleu_full("SPELL_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     99999, "Spell", 4, 1500, 250, 0, 0, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "1500")
+
+    def test_outgoing_overheal_checkbox_and_suffix_are_independent(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Healing", True)
+        rt.setopt("Icons", False)
+        rt.setopt("ShowOverheal", True)
+        rt.setopt("ShowOverhealSuffix", False)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "500")
+        rt.setopt("ShowOverhealSuffix", True)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "500 (overheal 100)")
+        rt.setopt("ShowOverheal", False)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 500, 100, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "400")
+
+    def test_guardian_flags_with_extra_bits_report_damage(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Damage", True)
+        rt.setopt("Icons", False)
+        gflags = 0x1 + 0x10 + 0x100 + 0x2000 + 0x40
+        rt.cleu_full("SWING_DAMAGE", "0xGUARD", "Guardian", gflags, "0xMOB", 0,
+                     1000, 0, 1, 0, 0, 0, False)
+        self.assertEqual(len(rt.messages()), 1)
+
+
+class IncomingFrameStyleTests(unittest.TestCase):
+    def test_incoming_frame_sizes_apply_live(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("IncomingDamageWidth", 320)
+        rt.setopt("IncomingDamageHeight", 180)
+        rt.setopt("IncomingHealingWidth", 360)
+        rt.setopt("IncomingHealingHeight", 200)
+        self.assertEqual(rt.eval("budsUICombatTextDamage.width"), 320)
+        self.assertEqual(rt.eval("budsUICombatTextDamage.height"), 180)
+        self.assertEqual(rt.eval("budsUICombatTextHealing.width"), 360)
+        self.assertEqual(rt.eval("budsUICombatTextHealing.height"), 200)
+
+
+class NumberFormatTests(unittest.TestCase):
+    def test_abbreviate_and_decimals(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Healing", True)
+        rt.setopt("Icons", False)
+        rt.setopt("Abbreviate", True)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 1500, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "1.5K")
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 12345, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "12.3K")
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 1500000, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "1.5M")
+        rt.setopt("AbbreviateDecimal", False)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 1500, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "2K")
+
+    def test_thousands_separator(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Healing", True)
+        rt.setopt("Icons", False)
+        rt.setopt("Abbreviate", False)
+        rt.setopt("SeparateThousands", True)
+        rt.cleu_full("SPELL_HEAL", "0xPLAYER", "Me", 0, "0xALLY", 0,
+                     12345, "Heal", 2, 1234567, 0, 0, False)
+        self.assertEqual(rt.messages()[-1]["text"], "1,234,567")
+
+
+class PerFrameStyleTests(unittest.TestCase):
+    def test_font_and_icon_sizes_per_frame(self):
+        rt = CombatTextRuntime()
+        rt.setopt("FontSize", 16)
+        rt.setopt("IconSize", 20)
+        rt.setopt("IncomingDamageFontSize", 22)
+        rt.setopt("IncomingDamageIconSize", 18)
+        rt.setopt("IncomingHealingFontSize", 30)
+        rt.setopt("IncomingHealingIconSize", 40)
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", False)
+        rt.setopt("IncomingHealNames", False)
+        self.assertEqual(rt.eval("budsUICombatText.font[2]"), 16)
+        self.assertEqual(rt.eval("budsUICombatTextDamage.font[2]"), 22)
+        self.assertEqual(rt.eval("budsUICombatTextHealing.font[2]"), 30)
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 1234, 0, 0, 0, 0, 0, False)
+        self.assertIn(":18:18:", rt.frame_messages("budsUICombatTextDamage")[-1]["text"])
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 0, 0, False)
+        self.assertIn(":40:40:", rt.frame_messages("budsUICombatTextHealing")[-1]["text"])
+
+
+class MergeOptionsTests(unittest.TestCase):
+    def test_merge_swings(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Damage", True)
+        rt.setopt("Icons", False)
+        rt.setopt("MergeSwings", True)
+        rt.setopt("MergeAoeSpam", False)
+        rt.cleu_full("SWING_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0, 1000, 0, 1, 0, 0, 0, False)
+        rt.cleu_full("SWING_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0, 2000, 0, 1, 0, 0, 0, False)
+        self.assertEqual(len(rt.messages()), 0)
+        self.assertIsNotNone(rt.tick_spam())
+        self.assertEqual(rt.messages()[-1]["text"], "3000 |cffFFFFFFx2|r")
+
+    def test_merge_ranged_auto_shot(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Damage", True)
+        rt.setopt("Icons", False)
+        rt.setopt("MergeSwings", False)
+        rt.setopt("MergeRanged", True)
+        rt.setopt("MergeAoeSpam", False)
+        rt.cleu_full("RANGE_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     75, "Auto Shot", 1, 500, 0, 0, 0, 0, 0, False)
+        rt.cleu_full("RANGE_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     75, "Auto Shot", 1, 300, 0, 0, 0, 0, 0, False)
+        self.assertIsNotNone(rt.tick_spam())
+        self.assertEqual(rt.messages()[-1]["text"], "800 |cffFFFFFFx2|r")
+
+    def test_per_spell_merge_interval(self):
+        rt = CombatTextRuntime()
+        rt.setopt("Damage", True)
+        rt.setopt("Icons", False)
+        rt.setopt("MergeSwings", False)
+        rt.setopt("MergeAoeSpam", True)
+        rt.cleu_full("SPELL_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     48819, "Consecration", 2, 300, 0, 0, 0, 0, 0, False)
+        rt.tick_spam()
+        self.assertEqual(rt.messages()[-1]["text"], "300")
+        rt.cleu_full("SPELL_DAMAGE", "0xPLAYER", "Me", 0, "0xMOB", 0,
+                     48819, "Consecration", 2, 200, 0, 0, 0, 0, 0, False)
+        rt.lua.execute("Test.now = 105")
+        rt.tick_spam()
+        self.assertEqual(len(rt.messages()), 1)
+        rt.lua.execute("Test.now = 108")
+        rt.tick_spam()
+        self.assertEqual(rt.messages()[-1]["text"], "200")
+
+
+class JustifyTests(unittest.TestCase):
+    def test_incoming_frames_have_independent_justify(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingHealing", True)
+        rt.setopt("MergeHealing", False)
+        rt.setopt("IncomingHealNames", False)
+        rt.setopt("IncomingDamageJustify", "LEFT")
+        rt.setopt("IncomingHealingJustify", "RIGHT")
+        rt.setopt("Justify", "CENTER")
+        self.assertEqual(rt.eval("budsUICombatText.justifyH"), "CENTER")
+        self.assertEqual(rt.eval("budsUICombatTextDamage.justifyH"), "LEFT")
+        self.assertEqual(rt.eval("budsUICombatTextHealing.justifyH"), "RIGHT")
+        rt.cleu_full("SPELL_DAMAGE", "0xMOB", "Mob", 0, "0xPLAYER", 0,
+                     99999, "Fireball", 4, 1234, 0, 0, 0, 0, 0, False)
+        dmg = rt.frame_messages("budsUICombatTextDamage")[-1]["text"]
+        self.assertTrue(dmg.startswith("|T"))
+        rt.cleu_full("SPELL_HEAL", "0xHEALER", "Healer", 0, "0xPLAYER", 0,
+                     12345, "Heal", 2, 500, 0, 0, False)
+        heal = rt.frame_messages("budsUICombatTextHealing")[-1]["text"]
+        self.assertTrue(heal.startswith("+500"))
+
+
+class TestModeJustifyTests(unittest.TestCase):
+    def test_test_mode_uses_frame_justify_and_icon_size(self):
+        rt = CombatTextRuntime()
+        rt.setopt("IncomingDamage", True)
+        rt.setopt("IncomingDamageJustify", "LEFT")
+        rt.setopt("IncomingDamageIconSize", 18)
+        rt.setopt("IncomingHealNames", False)
+        rt.eval("K.CombatText_ToggleTest(true)")
+        rt.eval("budsUICombatText.scripts.OnUpdate(budsUICombatText, 10)")
+        msgs = rt.frame_messages("budsUICombatTextDamage")
+        self.assertGreater(len(msgs), 0)
+        self.assertTrue(msgs[0]["text"].startswith("|T"))
+        self.assertIn(":18:18:", msgs[0]["text"])
+        self.assertIn("|t-", msgs[0]["text"])
+        rt.eval("K.CombatText_ToggleTest(false)")
 
 
 if __name__ == "__main__":

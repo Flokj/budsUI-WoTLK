@@ -88,6 +88,18 @@ class CooldownTextSizeTests(unittest.TestCase):
         rt.start("aura")
         self.assertEqual(rt.font_size("aura"), 12)
 
+    def test_enable_toggles_live(self):
+        rt = CooldownRuntime()
+        rt.run("C.Cooldown.Enable = false")
+        rt.cooldown("cd")
+        rt.start("cd")
+        self.assertFalse(rt.lua.eval("Test.cd.timer:IsShown()"))
+        rt.run("C.Cooldown.Enable = true; K.CooldownText_Refresh()")
+        self.assertTrue(rt.lua.eval("Test.cd.timer:IsShown()"))
+        self.assertEqual(rt.font_size("cd"), 17)
+        rt.run("C.Cooldown.Enable = false; K.CooldownText_Refresh()")
+        self.assertFalse(rt.lua.eval("Test.cd.timer:IsShown()"))
+
 
 if __name__ == "__main__":
     unittest.main()

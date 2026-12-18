@@ -1,5 +1,5 @@
 local K, C, L, _ = select(2, ...):unpack()
-if IsAddOnLoaded("OmniCC") or IsAddOnLoaded("ncCooldown") or C.Cooldown.Enable ~= true then return end
+if IsAddOnLoaded("OmniCC") or IsAddOnLoaded("ncCooldown") then return end
 
 -- Cooldown count(tullaCC by Tuller)
 local _G = _G
@@ -74,6 +74,10 @@ local function Timer_OnSizeChanged(self, width, height)
 end
 
 local function Timer_OnUpdate(self, elapsed)
+	if C.Cooldown.Enable ~= true then
+		Timer_Stop(self)
+		return
+	end
 	if self.nextUpdate > 0 then
 		self.nextUpdate = self.nextUpdate - elapsed
 		return
@@ -149,9 +153,14 @@ local function Timer_Start(self, start, duration)
 		local timer = self.timer or Timer_Create(self)
 		timer.start = start
 		timer.duration = duration
-		timer.enabled = true
-		timer.nextUpdate = 0
-		timer:Show()
+		if C.Cooldown.Enable == true then
+			timer.enabled = true
+			timer.nextUpdate = 0
+			timer:Show()
+		else
+			timer.enabled = nil
+			timer:Hide()
+		end
 	else
 		local timer = self.timer
 		if timer then
@@ -193,13 +202,27 @@ sync:RegisterEvent("PLAYER_ENTERING_WORLD")
 sync:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
 sync:SetScript("OnEvent", SyncBars)
 
--- Config page hook: re-apply the configured sizes to cooldowns already on screen.
+-- Config page hook: re-apply sizes and enable/disable live.
 K.CooldownText_Refresh = function()
+	local enabled = C.Cooldown.Enable == true
+	if enabled then SyncBars() end
 	for cd in pairs(tracked) do
 		local timer = cd.timer
 		if timer then
-			timer.fontScale = nil
-			Timer_OnSizeChanged(timer, cd:GetWidth(), cd:GetHeight())
+			if enabled then
+				timer.fontScale = nil
+				Timer_OnSizeChanged(timer, cd:GetWidth(), cd:GetHeight())
+				if timer.start and timer.duration and timer.start > 0 and timer.duration > MIN_DURATION then
+					timer.enabled = true
+					timer.nextUpdate = 0
+					timer:Show()
+					Timer_OnUpdate(timer, 0)
+				else
+					Timer_Stop(timer)
+				end
+			else
+				Timer_Stop(timer)
+			end
 		end
 	end
 end
@@ -207,5 +230,5 @@ end
 if K.RegisterConfigLive then
 	K.RegisterConfigLive("Cooldown", function()
 		if K.CooldownText_Refresh then K.CooldownText_Refresh() end
-	end, { reload = { Enable = true } })
+	end)
 end

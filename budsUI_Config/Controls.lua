@@ -94,6 +94,68 @@ function ns.LiveConfig()
 	return C
 end
 
+local function lsmNames(mediaType)
+	local lib = _G.LibStub and _G.LibStub("LibSharedMedia-3.0", true)
+	if not lib or not lib.List then return {} end
+	local ok, names = pcall(lib.List, lib, mediaType)
+	if ok and type(names) == "table" then return names end
+	return {}
+end
+
+local function lsmPath(mediaType, name)
+	local lib = _G.LibStub and _G.LibStub("LibSharedMedia-3.0", true)
+	if not lib or not lib.Fetch then return nil end
+	local ok, path = pcall(lib.Fetch, lib, mediaType, name)
+	if ok then return path end
+end
+
+function ns.FontValues()
+	local list, seen = {}, {}
+	local function add(path, label)
+		if type(path) ~= "string" or path == "" then return end
+		local key = path:lower()
+		if seen[key] then return end
+		seen[key] = true
+		list[#list + 1] = { path, label or path }
+	end
+	for _, name in ipairs(lsmNames("font")) do
+		add(lsmPath("font", name), name)
+	end
+	add([[Fonts\ARIALN.TTF]], "Arial Narrow")
+	add([[Fonts\FRIZQT__.TTF]], "Friz Quadrata TT")
+	add([[Fonts\MORPHEUS.TTF]], "Morpheus")
+	add([[Fonts\SKURRI.TTF]], "Skurri")
+	local C = ns.LiveConfig()
+	if C and C.Media then
+		add(C.Media.Font, "budsUI Normal")
+		add(C.Media.Combat_Font, "budsUI Damage")
+	end
+	table.sort(list, function(a, b)
+		local an, bn = tostring(a[2]):lower(), tostring(b[2]):lower()
+		if an == bn then return tostring(a[1]):lower() < tostring(b[1]):lower() end
+		return an < bn
+	end)
+	return list
+end
+
+function ns.StatusbarValues()
+	local list, seen = {}, {}
+	local function add(name)
+		if type(name) ~= "string" or name == "" or seen[name] then return end
+		seen[name] = true
+		list[#list + 1] = { name, name }
+	end
+	for _, name in ipairs(lsmNames("statusbar")) do
+		add(name)
+	end
+	add("budsUI_StatusBar")
+	add("Blizzard")
+	table.sort(list, function(a, b)
+		return tostring(a[2]):lower() < tostring(b[2]):lower()
+	end)
+	return list
+end
+
 -- Page registry
 
 function ns.RegisterPage(page)
@@ -102,7 +164,12 @@ function ns.RegisterPage(page)
 	page.schema = page.schema or {}
 	tinsert(ns.pages, page)
 	table.sort(ns.pages, function(a, b)
-		return (a.order or 99) < (b.order or 99)
+		local an = tostring(a.name or a.key or ""):lower()
+		local bn = tostring(b.name or b.key or ""):lower()
+		if an == bn then
+			return tostring(a.key or "") < tostring(b.key or "")
+		end
+		return an < bn
 	end)
 end
 

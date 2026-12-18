@@ -1,7 +1,6 @@
 local K, C, L, _ = select(2, ...):unpack()
 
 local function Init()
-if C.Tooltip.Enable ~= true then return end
 
 local _G = _G
 local ipairs = ipairs
@@ -68,7 +67,7 @@ local _SetItemRef = SetItemRef
 function SetItemRef(...)
 	local link, text, button = ...
 	local handled = strsplit(":", link)
-	if not IsModifiedClick() and handled and types[handled] then
+	if C.Tooltip.Enable == true and not IsModifiedClick() and handled and types[handled] then
 		local tip = CreateTip(link)
 		if tip then
 			ShowTip(tip, link)

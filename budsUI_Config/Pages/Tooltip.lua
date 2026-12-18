@@ -19,7 +19,7 @@ ns.RegisterPage({
 	schema = {
 		{ header = L_GUI_TOOLTIP or "Tooltip" },
 		T("Enable", L_GUI_TOOLTIP_ENABLE or "Enable tooltip", {
-			type = "toggle", reload = true,
+			type = "toggle",
 		}),
 		T("Scale", L_GUI_TOOLTIP_SCALE or "Scale", {
 			type = "number", min = 0.5, max = 1.5, step = 0.05,

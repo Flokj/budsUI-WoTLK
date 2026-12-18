@@ -238,6 +238,7 @@ function Frame:ClearFocus() self.focused = false end
 function Frame:HighlightText() self.highlightedText = true end
 function Frame:SetMaxLetters(value) self.maxLetters = value end
 function Frame:SetOwner(...) self.owner = { ... }; self.lines = {} end
+function Frame:SetJustifyH(value) self.justifyH = value end
 function Frame:AddLine(...) self.lines[#self.lines + 1] = { ... } end
 function Frame:AddDoubleLine(left, right, ...) self.lines[#self.lines + 1] = { left, right, ... } end
 function Frame:IsOwned(owner) return self.owner ~= nil and self.owner[1] == owner end
@@ -245,7 +246,7 @@ function Frame:ClearLines() self.lines = {} end
 function Frame:SetHyperlink(link) self.lastLink = link end
 for _, name in ipairs({
 	"SetClampedToScreen", "EnableMouse", "SetMovable", "RegisterForDrag",
-	"SetJustifyH", "SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetTextInsets",
+	"SetWordWrap", "SetAutoFocus", "SetMultiLine", "SetTextInsets",
 	"SetHitRectInsets", "SetBlendMode", "SetAttribute", "StartMoving", "StopMovingOrSizing",
 	"SetShadowOffset", "SetScale", "SetTextHeight", "SetNonSpaceWrap",
 	"SetGradientAlpha", "RegisterForClicks", "SetClampRectInsets",

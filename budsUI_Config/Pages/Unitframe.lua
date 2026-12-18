@@ -61,7 +61,19 @@ local generalSchema = {
 		desc = "Use budsUI Player, Target & Focus layout.",
 	}),
 	T("Texture", L_GUI_UNITFRAME_TEXTURE or "Statusbar texture", {
-		type = "string", width = 180, maxLetters = 64,
+		type = "select", width = 180,
+		values = function()
+			local list = ns.StatusbarValues and ns.StatusbarValues() or {}
+			local C = ns.LiveConfig()
+			local current = C and C.Unitframe and C.Unitframe.Texture
+			if type(current) == "string" and current ~= "" then
+				for i = 1, #list do
+					if list[i][1] == current then return list end
+				end
+				list[#list + 1] = { current, current }
+			end
+			return list
+		end,
 		desc = "SharedMedia statusbar name.",
 	}),
 	T("ClassHealth", L_GUI_UNITFRAME_CLASS_HEALTH or "Class-colored health", {

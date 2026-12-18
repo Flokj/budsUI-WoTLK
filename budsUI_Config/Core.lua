@@ -23,6 +23,7 @@ local WIDTH, HEIGHT = 800, 560
 local NAV_WIDTH = 175
 
 local frame
+local combatRestore
 local currentPage
 local lastSelectedPage
 local makeButton
@@ -592,6 +593,19 @@ local function createFrame()
 	end)
 	frame:SetScript("OnHide", function()
 		PlaySound("gsTitleOptionExit")
+	end)
+	frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+	frame:RegisterEvent("PLAYER_REGEN_ENABLED")
+	frame:SetScript("OnEvent", function(self, event)
+		if event == "PLAYER_REGEN_DISABLED" then
+			if self:IsShown() then
+				combatRestore = true
+				self:Hide()
+			end
+		elseif event == "PLAYER_REGEN_ENABLED" and combatRestore then
+			combatRestore = false
+			self:Show()
+		end
 	end)
 	tinsert(UISpecialFrames, FRAME_NAME)
 	backdropOf(frame)

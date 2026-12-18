@@ -33,7 +33,7 @@ end)
 
 if K.OnConfigChange then
 	K.OnConfigChange("Chat", function(group, option)
-		if option == "Enable" or option == "CombatLog" then return false end
+		if option == "Enable" then return false end
 		if K.ScheduleConfigApply then
 			K.ScheduleConfigApply("ChatConfig", 0.1, function()
 				if InCombatLockdown() then

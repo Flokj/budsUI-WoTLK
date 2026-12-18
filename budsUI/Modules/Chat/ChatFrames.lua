@@ -441,7 +441,17 @@ function K.ChatApplyCombatLog()
 		if chat.isDocked or chat:IsShown() then
 			FCF_Close(chat)
 		end
+	elseif not chat.isDocked and FCF_DockFrame and GENERAL_CHAT_DOCK then
+		FCF_DockFrame(chat, #GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES + 1)
 	end
+end
+
+if hooksecurefunc and FCF_DockFrame then
+	hooksecurefunc("FCF_DockFrame", function(chatFrame)
+		if chatFrame == _G["ChatFrame2"] and C.Chat.CombatLog ~= true then
+			FCF_Close(chatFrame)
+		end
+	end)
 end
 
 local function SetupChatPosAndFont(self)

@@ -252,6 +252,31 @@ class ChatFramesTests(unittest.TestCase):
         rt.scalar("C.Chat.HideTextures = false; K.ChatApplyHideTextures()")
         self.assertEqual(rt.scalar("return ChatFrame1Background:GetTexture()"), "bg.blp")
 
+    def test_combat_log_tab_toggles_live(self):
+        rt = ChatFramesRuntime()
+        rt.scalar("""
+            Test.closes, Test.docks = 0, 0
+            GENERAL_CHAT_DOCK = { DOCKED_CHAT_FRAMES = {} }
+            FCF_DockFrame = function(frame, index)
+                Test.docks = Test.docks + 1
+                frame.isDocked = true
+            end
+            FCF_Close = function(frame)
+                Test.closes = Test.closes + 1
+                frame.isDocked = false
+                frame:Hide()
+            end
+            ChatFrame2.isDocked = true
+            ChatFrame2:Show()
+            C.Chat.CombatLog = false
+            K.ChatApplyCombatLog()
+        """)
+        self.assertEqual(rt.scalar("return Test.closes"), 1)
+        self.assertFalse(rt.scalar("return ChatFrame2.isDocked"))
+        rt.scalar("C.Chat.CombatLog = true; K.ChatApplyCombatLog()")
+        self.assertEqual(rt.scalar("return Test.docks"), 1)
+        self.assertTrue(rt.scalar("return ChatFrame2.isDocked"))
+
     def test_social_button_toggles_live(self):
         rt = ChatFramesRuntime()
         self.assertFalse(rt.scalar("return FriendsMicroButton:IsShown()"))

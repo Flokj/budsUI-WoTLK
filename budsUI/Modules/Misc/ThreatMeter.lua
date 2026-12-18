@@ -13,8 +13,11 @@ local GetNumRaidMembers, GetNumPartyMembers = GetNumRaidMembers, GetNumPartyMemb
 local GetTime = GetTime
 
 local PET_COLOR = { r = 0, g = 0.7, b = 0 }
+local threatInitialized = false
 
 local function Threat_Init()
+	if threatInitialized then return end
+	threatInitialized = true
 	local width, height, spacing, maxBars, fontSize
 	local function ReadThreatConfig()
 		width = C.ThreatMeter.Width or 220
@@ -130,6 +133,7 @@ local function Threat_Init()
 		for _, v in pairs(bars) do
 			v:Hide()
 		end
+		if C.ThreatMeter.Enable ~= true then return end
 
 		table.sort(barList, SortMethod)
 
@@ -169,7 +173,7 @@ local function Threat_Init()
 	end
 
 	local function UpdateThreat()
-		if not targeted then return end
+		if C.ThreatMeter.Enable ~= true or not targeted then return end
 
 		-- Threat events burst once per AoE/DoT tick on every enemy; one raid
 		-- scan per burst is enough for a display meter (fixes mass-DoT freezes)
@@ -213,6 +217,14 @@ local function Threat_Init()
 			bar.left:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
 			bar.right:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
 		end
+		if C.ThreatMeter.Enable == true then
+			holder:Show()
+			Reset()
+			UpdateThreat()
+		else
+			holder:Hide()
+			Reset()
+		end
 	end
 
 	-- ===== EVENTS =====
@@ -239,6 +251,7 @@ local function Threat_Init()
 
 	-- Preview: /bthreat fills the meter with fake data (KkthnxUI /kkthreat)
 	SlashCmdList["BUDS_THREAT"] = function()
+		if C.ThreatMeter.Enable ~= true then return end
 		for i = 1, maxBars do
 			tList[i] = {
 				name = UnitName("player"),
@@ -254,17 +267,24 @@ local function Threat_Init()
 	end
 	SLASH_BUDS_THREAT1 = "/bthreat"
 
-	if K.RegisterConfigLive then
-		K.RegisterConfigLive("ThreatMeter", function()
+end
+
+if K.RegisterConfigLive then
+	K.RegisterConfigLive("ThreatMeter", function()
+		if C.ThreatMeter.Enable == true then
+			Threat_Init()
 			if K.ThreatMeter_ApplyConfig then K.ThreatMeter_ApplyConfig() end
-		end, { reload = { Enable = true } })
-	end
+		elseif threatInitialized and K.ThreatMeter_ApplyConfig then
+			K.ThreatMeter_ApplyConfig()
+		end
+	end)
 end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(self)
 	self:UnregisterEvent("PLAYER_LOGIN")
-	if C.ThreatMeter.Enable ~= true then return end
-	Threat_Init()
+	if C.ThreatMeter.Enable == true then
+		Threat_Init()
+	end
 end)
