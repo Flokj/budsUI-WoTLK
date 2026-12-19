@@ -65,6 +65,7 @@ class ThreatMeterLiveTests(unittest.TestCase):
               "Core/ConfigLive.lua", "Core/ClassIcons.lua"), engine)
         load(lua, "budsUI", ("Core/Panels.lua", "Modules/Misc/ThreatMeter.lua"), engine)
         lua.execute("budsUIData = { ActiveProfiles = { ['Realm-Player'] = 'Default' }, Profiles = { Default = {} } }")
+        lua.execute("Engine.UnitFrames = { GetSpec = function(unit) if unit == 'player' then return 1 end end }")
         lua.execute("Test.loggedIn = true; Fire('ADDON_LOADED', 'budsUI'); Fire('PLAYER_LOGIN')")
         return lua
 
@@ -90,13 +91,14 @@ class ThreatMeterLiveTests(unittest.TestCase):
             for _, f in ipairs(Test.frames) do
                 if f.kind == 'StatusBar' and f.parent and f.parent.parent == holder then bars[#bars + 1] = f.parent end
             end
-            local shown, specIcons, classIcons = 0, 0, 0
+            local shown, specIcons, classIcons, playerSpec = 0, 0, 0, 0
             for _, b in ipairs(bars) do
                 if b.shown then
                     shown = shown + 1
                     local tex = b.icon and b.icon.texture or ''
                     if b.icon and b.icon.shown then
-                        if tex:find('Spell_', 1, true) then
+                        if tex:find('MagicalSentry', 1, true) then playerSpec = playerSpec + 1 end
+                        if tex:find('Spell_', 1, true) or tex:find('Ability_', 1, true) then
                             specIcons = specIcons + 1
                         elseif tex:find('UI-CharacterCreate-Classes', 1, true) then
                             classIcons = classIcons + 1
@@ -104,12 +106,13 @@ class ThreatMeterLiveTests(unittest.TestCase):
                     end
                 end
             end
-            return shown, specIcons, classIcons, holder.scripts.OnUpdate ~= nil
+            return shown, specIcons, classIcons, holder.scripts.OnUpdate ~= nil, playerSpec
         end)()""")
         self.assertEqual(state[0], 4)
         self.assertGreaterEqual(state[1], 1)
         self.assertGreaterEqual(state[2], 1)
         self.assertTrue(state[3])
+        self.assertGreaterEqual(state[4], 1)
         lua.execute("K.ThreatMeter_ToggleTest()")
         self.assertIsNone(lua.eval("budsUIThreatMeter.scripts.OnUpdate"))
 

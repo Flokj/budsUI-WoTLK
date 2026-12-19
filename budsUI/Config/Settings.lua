@@ -429,10 +429,10 @@ C["Skins"] = {
 C["ThreatMeter"] = {
 	["Enable"] = false,
 	["Width"] = 200,
-	["Height"] = 23,
+	["Height"] = 20,
 	["MaxBars"] = 4,
-	["Spacing"] = 5,
-	["FontSize"] = 13,
+	["Spacing"] = 4,
+	["FontSize"] = 12,
 }
 -- Tooltip Options
 C["Tooltip"] = {

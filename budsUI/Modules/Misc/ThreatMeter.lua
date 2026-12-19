@@ -1,4 +1,5 @@
-local K, C, L, _ = select(2, ...):unpack()
+local Engine = select(2, ...)
+local K, C, L, _ = Engine:unpack()
 
 -- budsUI Threat Meter (ported from Threath): top threat holders on your attackable
 -- target, budsUI panel look + mover; runs on PLAYER_LOGIN so Core (Movers/Border) is loaded.
@@ -25,10 +26,10 @@ local function Threat_Init()
 	end
 	local function ReadThreatConfig()
 		width = C.ThreatMeter.Width or 220
-		height = C.ThreatMeter.Height or 23
-		spacing = C.ThreatMeter.Spacing or 5
+		height = C.ThreatMeter.Height or 20
+		spacing = C.ThreatMeter.Spacing or 4
 		maxBars = C.ThreatMeter.MaxBars or 4
-		fontSize = C.ThreatMeter.FontSize or 13
+		fontSize = C.ThreatMeter.FontSize or 12
 	end
 	ReadThreatConfig()
 
@@ -179,8 +180,9 @@ local function Threat_Init()
 			-- Empty part of the bar: dark class color on the backdrop
 			-- (a separate tint texture mislayers on 3.3.5 and shows white).
 			local spec = cur.spec
-			if not spec and cur.unit and K.UnitFrames and K.UnitFrames.GetSpec then
-				spec = K.UnitFrames.GetSpec(cur.unit)
+			local UnitFrames = Engine.UnitFrames
+			if not spec and cur.unit and UnitFrames and UnitFrames.GetSpec then
+				spec = UnitFrames.GetSpec(cur.unit)
 			end
 			if bars[i].icon then
 				if K.ClassIcons and K.ClassIcons.SetClassTexture
@@ -254,8 +256,9 @@ local function Threat_Init()
 		wipe(barList)
 		local name, class = UnitName("player"), select(2, UnitClass("player"))
 		local ownSpec
-		if K.UnitFrames and K.UnitFrames.GetSpec then
-			ownSpec = K.UnitFrames.GetSpec("player")
+		local UnitFrames = Engine.UnitFrames
+		if UnitFrames and UnitFrames.GetSpec then
+			ownSpec = UnitFrames.GetSpec("player")
 		end
 		local roster = { { name = name or "Player", class = class or "WARRIOR", spec = ownSpec } }
 		for i = 1, #TEST_ROSTER do
@@ -315,8 +318,9 @@ local function Threat_Init()
 		end
 	end
 
-	if K.UnitFrames and K.UnitFrames.RegisterSpecListener then
-		K.UnitFrames.RegisterSpecListener(function(guid)
+	local UnitFrames = Engine.UnitFrames
+	if UnitFrames and UnitFrames.RegisterSpecListener then
+		UnitFrames.RegisterSpecListener(function(guid)
 			if not threatInitialized or testActive or C.ThreatMeter.Enable ~= true then return end
 			local cur = tList[guid]
 			if cur and cur.unit then UpdateBars() end
