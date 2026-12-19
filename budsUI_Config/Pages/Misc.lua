@@ -120,6 +120,15 @@ ns.RegisterPage({
 			type = "toggle",
 			desc = "Enable threat meter on your target.",
 		}),
+		TM("Test", L_GUI_THREATMETER_TEST or "Test", {
+			type = "execute", text = L_GUI_THREATMETER_TEST_BUTTON or "Toggle", noReset = true,
+			enabledBy = "ThreatMeter.Enable",
+			desc = L_GUI_THREATMETER_TEST_DESC or "Show sample bars with spec and class icons.",
+			func = function()
+				local K = ns.Engine()
+				if K and K.ThreatMeter_ToggleTest then K.ThreatMeter_ToggleTest() end
+			end,
+		}),
 		TM("Width", L_GUI_THREATMETER_WIDTH or "Bar width", {
 			type = "number", min = 100, max = 400, step = 1,
 			enabledBy = "ThreatMeter.Enable",

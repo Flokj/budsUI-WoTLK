@@ -6,37 +6,41 @@ local K, C, L, _ = select(2, ...):unpack()
 local tinsert, wipe = table.insert, wipe
 local select, pairs = select, pairs
 local CreateFrame, UIParent = CreateFrame, UIParent
-local UnitExists, UnitIsDead, UnitIsPlayer, UnitIsVisible = UnitExists, UnitIsDead, UnitIsPlayer, UnitIsVisible
+local UnitExists, UnitIsDead, UnitIsPlayer = UnitExists, UnitIsDead, UnitIsPlayer
 local UnitCanAttack, UnitName, UnitGUID, UnitClass = UnitCanAttack, UnitName, UnitGUID, UnitClass
 local UnitDetailedThreatSituation = UnitDetailedThreatSituation
 local GetNumRaidMembers, GetNumPartyMembers = GetNumRaidMembers, GetNumPartyMembers
 local GetTime = GetTime
 
 local PET_COLOR = { r = 0, g = 0.7, b = 0 }
+local ICON_GAP = 2
 local threatInitialized = false
 
 local function Threat_Init()
 	if threatInitialized then return end
 	threatInitialized = true
 	local width, height, spacing, maxBars, fontSize
+	local function HolderWidth()
+		return width + height + ICON_GAP
+	end
 	local function ReadThreatConfig()
 		width = C.ThreatMeter.Width or 220
-		height = C.ThreatMeter.Height or 14
-		spacing = C.ThreatMeter.Spacing or 2
-		maxBars = C.ThreatMeter.MaxBars or 5
-		fontSize = C.ThreatMeter.FontSize or 12
+		height = C.ThreatMeter.Height or 23
+		spacing = C.ThreatMeter.Spacing or 5
+		maxBars = C.ThreatMeter.MaxBars or 4
+		fontSize = C.ThreatMeter.FontSize or 13
 	end
 	ReadThreatConfig()
 
 	-- ===== HOLDER (anchored to the budsUI mover) =====
 
 	local holder = CreateFrame("Frame", "budsUIThreatMeter", UIParent)
-	holder:SetSize(width, (height + spacing) * maxBars)
+	holder:SetSize(HolderWidth(), (height + spacing) * maxBars)
 	holder:SetClampedToScreen(true)
 
 	K.CreateMover(holder, "ThreatMeter", "Threat Meter",
 		{ "TOPLEFT", UIParent, "BOTTOMRIGHT", -565, 113 },
-		width, (height + spacing) * maxBars)
+		HolderWidth(), (height + spacing) * maxBars)
 
 	-- ===== DATA =====
 
@@ -56,9 +60,10 @@ local function Threat_Init()
 
 	local function AddUnit(unit)
 		local threatpct, _, threatval = select(3, UnitDetailedThreatSituation(unit, "target"))
+		if not threatval then return end
 
 		-- 3.3.5 returns threat as signed 32-bit, fix the overflow
-		if threatval and threatval < 0 then
+		if threatval < 0 then
 			threatval = threatval + 410065408
 		end
 
@@ -73,12 +78,13 @@ local function Threat_Init()
 			}
 		end
 
+		tList[guid].unit = unit
 		tList[guid].pct = threatpct or 0
 		tList[guid].val = threatval or 0
 	end
 
 	local function CheckUnit(unit)
-		if UnitExists(unit) and UnitIsVisible(unit) then
+		if UnitExists(unit) then
 			AddUnit(unit)
 			if UnitExists(unit .. "pet") then
 				AddUnit(unit .. "pet")
@@ -89,15 +95,26 @@ local function Threat_Init()
 	-- ===== BAR CREATION (budsUI style: backdrop + border) =====
 
 	local function CreateBar(index)
-		local bar = CreateFrame("StatusBar", nil, holder)
+		local row = CreateFrame("Frame", nil, holder)
+		row:SetSize(HolderWidth(), height)
+		row:SetBackdrop(K.Backdrop)
+		K.CreateBorder(row)
+		row:SetBackdropColor(unpack(C.Media.Backdrop_Color))
+		row:SetBackdropBorderColor(unpack(C.Media.Border_Color))
+		row:EnableMouse(false)
+
+		local icon = row:CreateTexture(nil, "OVERLAY")
+		icon:SetSize(height, height)
+		icon:SetPoint("LEFT", row, "LEFT", 0, 0)
+		icon:SetTexCoord(0, 1, 0, 1)
+		icon:Hide()
+		row.icon = icon
+
+		local bar = CreateFrame("StatusBar", nil, row)
 		bar:SetSize(width, height)
+		bar:SetPoint("LEFT", row, "LEFT", height + ICON_GAP, 0)
 		bar:SetStatusBarTexture(C.Media.Texture)
 		bar:SetMinMaxValues(0, 100)
-		bar:SetBackdrop(K.Backdrop)
-		K.CreateBorder(bar)
-		-- Colors AFTER CreateBorder: it re-applies the backdrop, resetting white
-		bar:SetBackdropColor(unpack(C.Media.Backdrop_Color))
-		bar:SetBackdropBorderColor(unpack(C.Media.Border_Color))
 		bar:EnableMouse(false)
 
 		bar.left = bar:CreateFontString(nil, "OVERLAY")
@@ -114,10 +131,13 @@ local function Threat_Init()
 		bar.right:SetShadowColor(0, 0, 0)
 		bar.right:SetShadowOffset(1, -1)
 
-		bar:SetPoint("TOP", holder, "TOP", 0, -(height + spacing) * (index - 1))
-		bar:Hide()
+		row:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(height + spacing) * (index - 1))
+		row.bar = bar
+		row.left = bar.left
+		row.right = bar.right
+		row:Hide()
 
-		return bar
+		return row
 	end
 
 	-- ===== UPDATES =====
@@ -154,13 +174,26 @@ local function Threat_Init()
 			if maxThreat.pct and maxThreat.pct > 0 then
 				value = 100 * cur.pct / maxThreat.pct
 			end
-			bars[i]:SetValue(value)
+			bars[i].bar:SetValue(value)
 
 			-- Empty part of the bar: dark class color on the backdrop
 			-- (a separate tint texture mislayers on 3.3.5 and shows white).
+			local spec = cur.spec
+			if not spec and cur.unit and K.UnitFrames and K.UnitFrames.GetSpec then
+				spec = K.UnitFrames.GetSpec(cur.unit)
+			end
+			if bars[i].icon then
+				if K.ClassIcons and K.ClassIcons.SetClassTexture
+					and K.ClassIcons.SetClassTexture(bars[i].icon, cur.class, spec) then
+					bars[i].icon:Show()
+				else
+					bars[i].icon:Hide()
+				end
+			end
+
 			local color = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[cur.class] or (cur.class == "PET" and PET_COLOR)
 			if color then
-				bars[i]:SetStatusBarColor(color.r, color.g, color.b)
+				bars[i].bar:SetStatusBarColor(color.r, color.g, color.b)
 				bars[i]:SetBackdropColor(color.r * 0.22, color.g * 0.22, color.b * 0.22, 0.9)
 			else
 				bars[i]:SetBackdropColor(unpack(C.Media.Backdrop_Color))
@@ -172,8 +205,10 @@ local function Threat_Init()
 		end
 	end
 
+	local testActive = false
+
 	local function UpdateThreat()
-		if C.ThreatMeter.Enable ~= true or not targeted then return end
+		if testActive or C.ThreatMeter.Enable ~= true or not targeted then return end
 
 		-- Threat events burst once per AoE/DoT tick on every enemy; one raid
 		-- scan per burst is enough for a display meter (fixes mass-DoT freezes)
@@ -181,6 +216,8 @@ local function Threat_Init()
 		if now - lastThreat < 0.2 then return end
 		lastThreat = now
 
+		wipe(tList)
+		wipe(barList)
 		if GetNumRaidMembers() > 0 then
 			for i = 1, GetNumRaidMembers() do
 				CheckUnit("raid" .. i)
@@ -204,24 +241,113 @@ local function Threat_Init()
 		UpdateBars()
 	end
 
+	local testAccum, testPhase = 0, 0
+	local TEST_ROSTER = {
+		{ name = "Healer", class = "PRIEST" },
+		{ name = "Mage", class = "MAGE", spec = 2 },
+		{ name = "Tank", class = "WARRIOR", spec = 1 },
+		{ name = "Shaman", class = "SHAMAN", spec = 3 },
+	}
+
+	local function FillTestData()
+		wipe(tList)
+		wipe(barList)
+		local name, class = UnitName("player"), select(2, UnitClass("player"))
+		local ownSpec
+		if K.UnitFrames and K.UnitFrames.GetSpec then
+			ownSpec = K.UnitFrames.GetSpec("player")
+		end
+		local roster = { { name = name or "Player", class = class or "WARRIOR", spec = ownSpec } }
+		for i = 1, #TEST_ROSTER do
+			roster[#roster + 1] = TEST_ROSTER[i]
+		end
+		for i = 1, maxBars do
+			local template = roster[(i - 1) % #roster + 1]
+			local base = maxBars - i + 1
+			local pct = base * 20 - (testPhase % 4) * (i % 2 == 1 and 2 or 0)
+			if pct < 1 then pct = 1 end
+			tList[i] = {
+				name = template.name,
+				class = template.class,
+				spec = template.spec,
+				pct = pct,
+				val = base * 12000 + ((testPhase * 3571 + i * 977) % 4000),
+			}
+			barList[#barList + 1] = i
+		end
+		UpdateBars()
+	end
+
+	local function TestOnUpdate(_, elapsed)
+		testAccum = testAccum + elapsed
+		if testAccum < 0.35 then return end
+		testAccum = 0
+		testPhase = testPhase + 1
+		if C.ThreatMeter.Enable == true then FillTestData() end
+	end
+
+	local function StopTestMode()
+		if not testActive then return end
+		testActive = false
+		holder:SetScript("OnUpdate", nil)
+		testAccum = 0
+		Reset()
+		if C.ThreatMeter.Enable == true then UpdateThreat() end
+	end
+
+	local function StartTestMode()
+		if C.ThreatMeter.Enable ~= true then return end
+		testActive = true
+		testAccum, testPhase = 0, 0
+		holder:Show()
+		FillTestData()
+		holder:SetScript("OnUpdate", TestOnUpdate)
+	end
+
+	K.ThreatMeter_ToggleTest = function(force)
+		if not threatInitialized then return end
+		if force == false or (testActive and force ~= true) then
+			StopTestMode()
+			if K.Print then K.Print(L_THREATMETER_TEST_OFF or "Threat meter test: off") end
+		else
+			StartTestMode()
+			if K.Print then K.Print(L_THREATMETER_TEST_ON or "Threat meter test: on") end
+		end
+	end
+
+	if K.UnitFrames and K.UnitFrames.RegisterSpecListener then
+		K.UnitFrames.RegisterSpecListener(function(guid)
+			if not threatInitialized or testActive or C.ThreatMeter.Enable ~= true then return end
+			local cur = tList[guid]
+			if cur and cur.unit then UpdateBars() end
+		end)
+	end
+
 	function K.ThreatMeter_ApplyConfig()
 		ReadThreatConfig()
-		holder:SetSize(width, (height + spacing) * maxBars)
+		holder:SetSize(HolderWidth(), (height + spacing) * maxBars)
 		if holder.budsUI_Mover then
-			holder.budsUI_Mover:SetSize(width, (height + spacing) * maxBars)
+			holder.budsUI_Mover:SetSize(HolderWidth(), (height + spacing) * maxBars)
 		end
-		for i, bar in pairs(bars) do
-			bar:SetSize(width, height)
-			bar:ClearAllPoints()
-			bar:SetPoint("TOP", holder, "TOP", 0, -(height + spacing) * (i - 1))
-			bar.left:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
-			bar.right:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
+		for i, row in pairs(bars) do
+			row:SetSize(HolderWidth(), height)
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, -(height + spacing) * (i - 1))
+			if row.bar then row.bar:SetSize(width, height) end
+			if row.icon then row.icon:SetSize(height, height) end
+			row.left:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
+			row.right:SetFont(C.Media.Font, fontSize, C.Media.Font_Style)
 		end
 		if C.ThreatMeter.Enable == true then
 			holder:Show()
-			Reset()
-			UpdateThreat()
+			if testActive then
+				FillTestData()
+			else
+				Reset()
+				UpdateThreat()
+			end
 		else
+			StopTestMode()
 			holder:Hide()
 			Reset()
 		end
@@ -230,40 +356,37 @@ local function Threat_Init()
 	-- ===== EVENTS =====
 
 	local addon = CreateFrame("Frame")
-	addon:SetScript("OnEvent", function(_, event)
-		if event == "PLAYER_TARGET_CHANGED" then
-			if UnitExists("target") and not UnitIsDead("target")
-				and not UnitIsPlayer("target") and UnitCanAttack("player", "target") then
-				targeted = true
-			else
-				targeted = false
-			end
-			Reset()
-		elseif event == "UNIT_THREAT_LIST_UPDATE" then
+	local function RefreshTarget()
+		targeted = UnitExists("target") and not UnitIsDead("target")
+			and not UnitIsPlayer("target") and UnitCanAttack("player", "target") and true or false
+	end
+	addon:SetScript("OnEvent", function(_, event, unit)
+		if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
+			RefreshTarget()
+			if not testActive then Reset() end
+		elseif event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE" then
 			UpdateThreat()
+		elseif event == "UNIT_HEALTH" and unit == "target" then
+			local was = targeted
+			RefreshTarget()
+			if was ~= targeted and not testActive then Reset() end
 		elseif event == "PLAYER_REGEN_ENABLED" then
-			Reset()
+			if not testActive then Reset() end
 		end
 	end)
 	addon:RegisterEvent("PLAYER_TARGET_CHANGED")
+	addon:RegisterEvent("PLAYER_ENTERING_WORLD")
 	addon:RegisterEvent("UNIT_THREAT_LIST_UPDATE")
+	addon:RegisterEvent("UNIT_THREAT_SITUATION_UPDATE")
+	addon:RegisterEvent("UNIT_HEALTH")
 	addon:RegisterEvent("PLAYER_REGEN_ENABLED")
 
 	-- Preview: /bthreat fills the meter with fake data (KkthnxUI /kkthreat)
 	SlashCmdList["BUDS_THREAT"] = function()
 		if C.ThreatMeter.Enable ~= true then return end
-		for i = 1, maxBars do
-			tList[i] = {
-				name = UnitName("player"),
-				class = select(2, UnitClass("player")),
-				pct = i / maxBars * 100,
-				val = i * 10000,
-			}
-			tinsert(barList, i)
+		if K.ThreatMeter_ToggleTest then
+			K.ThreatMeter_ToggleTest()
 		end
-		UpdateBars()
-		wipe(tList)
-		wipe(barList)
 	end
 	SLASH_BUDS_THREAT1 = "/bthreat"
 

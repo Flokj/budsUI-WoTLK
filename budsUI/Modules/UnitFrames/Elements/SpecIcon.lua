@@ -10,6 +10,7 @@ local UnitGUID = UnitGUID
 local UnitClass = UnitClass
 local UnitIsPlayer = UnitIsPlayer
 local UnitIsUnit = UnitIsUnit
+local UnitExists = UnitExists
 local CreateFrame = CreateFrame
 
 local SPEC_ICONS = {
@@ -99,6 +100,8 @@ local SPEC_MIN_DEPTH = 31
 local SPEC_MIN_SHARE = 0.8
 local MAX_AURAS = 40
 
+local specListeners = {}
+
 local max, min, floor = math.max, math.min, math.floor
 local wipe = wipe
 local UnitCanAttack = UnitCanAttack
@@ -171,6 +174,30 @@ local function guessSpec(guid)
 	end
 end
 
+local function getSpec(unit)
+	if not unit or not UnitExists(unit) or not UnitIsPlayer(unit) then return end
+	if UnitIsUnit(unit, "player") then
+		return dominantTree(false)
+	end
+	local guid = UnitGUID(unit)
+	if not guid then return end
+	local spec = specs[guid] or guessSpec(guid)
+	if not spec and K.Inspect and K.Inspect.Request then
+		K.Inspect:Request(unit, nil, true)
+	end
+	return spec
+end
+
+function Module.GetSpec(unit)
+	return getSpec(unit)
+end
+
+function Module.RegisterSpecListener(callback)
+	if callback then
+		specListeners[#specListeners + 1] = callback
+	end
+end
+
 -- Repaints whichever frame shows the given GUID; forward-declared here
 -- because observe() runs before updateFrame is defined, assigned below.
 local repaintGuid
@@ -221,25 +248,10 @@ local function updateFrame(frame)
 		return
 	end
 
-	local spec
-	if UnitIsUnit(unit, "player") then
-		spec = dominantTree(false)
-	else
-		local guid = UnitGUID(unit)
-		if not guid then
-			icon:Hide()
-			return
-		end
-		-- Exact spec from the inspect queue first, confident aura guess second (in-combat source).
-		spec = specs[guid] or guessSpec(guid)
-		if not spec then
-			-- Not cached: queue an inspect; the manager throttles sends and fires out of combat / in range.
-			if K.Inspect and K.Inspect.Request then
-				K.Inspect:Request(unit, nil, true)
-			end
-			icon:Hide()
-			return
-		end
+	local spec = getSpec(unit)
+	if not spec then
+		icon:Hide()
+		return
 	end
 
 	local _, class = UnitClass(unit)
@@ -264,6 +276,9 @@ repaintGuid = function(guid)
 		if frame.unit and UnitGUID(frame.unit) == guid then
 			updateFrame(frame)
 		end
+	end
+	for i = 1, #specListeners do
+		specListeners[i](guid)
 	end
 end
 

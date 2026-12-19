@@ -23,6 +23,13 @@ GetNumPartyMembers = function() return 0 end
 K.CreateBorder = function() end
 UnitClass = function() return "Mage", "MAGE" end
 RegisterStateDriver = function() end
+CLASS_ICON_TCOORDS = {
+    MAGE = { 0.1, 0.2, 0.1, 0.2 },
+    PRIEST = { 0.2, 0.3, 0.1, 0.2 },
+    WARRIOR = { 0.3, 0.4, 0.1, 0.2 },
+    SHAMAN = { 0.4, 0.5, 0.1, 0.2 },
+    PALADIN = { 0.5, 0.6, 0.1, 0.2 },
+}
 K.Scheduler = { After = function(delay, callback)
     Test.timers = Test.timers or {}
     Test.timers[#Test.timers + 1] = callback
@@ -55,7 +62,7 @@ class ThreatMeterLiveTests(unittest.TestCase):
         lua.execute("budsUIData = nil")
         load(lua, "budsUI",
              ("Config/Settings.lua", "Config/Positions.lua", "Modules/Profiles/Core.lua",
-              "Core/ConfigLive.lua"), engine)
+              "Core/ConfigLive.lua", "Core/ClassIcons.lua"), engine)
         load(lua, "budsUI", ("Core/Panels.lua", "Modules/Misc/ThreatMeter.lua"), engine)
         lua.execute("budsUIData = { ActiveProfiles = { ['Realm-Player'] = 'Default' }, Profiles = { Default = {} } }")
         lua.execute("Test.loggedIn = true; Fire('ADDON_LOADED', 'budsUI'); Fire('PLAYER_LOGIN')")
@@ -72,6 +79,39 @@ class ThreatMeterLiveTests(unittest.TestCase):
         self.assertFalse(holder.IsShown(holder))
         lua.execute("C.ThreatMeter.Enable = true; K.NotifyConfigChange('ThreatMeter', 'Enable'); runTimers()")
         self.assertTrue(holder.IsShown(holder))
+
+    def test_test_mode_shows_bars_with_spec_and_class_icons(self):
+        lua = self.boot()
+        lua.execute("C.ThreatMeter.Enable = true; K.NotifyConfigChange('ThreatMeter', 'Enable'); runTimers()")
+        lua.execute("K.ThreatMeter_ToggleTest(); holder = budsUIThreatMeter; holder.scripts.OnUpdate(holder, 0.4)")
+        state = lua.eval("""(function()
+            local holder = budsUIThreatMeter
+            local bars = {}
+            for _, f in ipairs(Test.frames) do
+                if f.kind == 'StatusBar' and f.parent and f.parent.parent == holder then bars[#bars + 1] = f.parent end
+            end
+            local shown, specIcons, classIcons = 0, 0, 0
+            for _, b in ipairs(bars) do
+                if b.shown then
+                    shown = shown + 1
+                    local tex = b.icon and b.icon.texture or ''
+                    if b.icon and b.icon.shown then
+                        if tex:find('Spell_', 1, true) then
+                            specIcons = specIcons + 1
+                        elseif tex:find('UI-CharacterCreate-Classes', 1, true) then
+                            classIcons = classIcons + 1
+                        end
+                    end
+                end
+            end
+            return shown, specIcons, classIcons, holder.scripts.OnUpdate ~= nil
+        end)()""")
+        self.assertEqual(state[0], 4)
+        self.assertGreaterEqual(state[1], 1)
+        self.assertGreaterEqual(state[2], 1)
+        self.assertTrue(state[3])
+        lua.execute("K.ThreatMeter_ToggleTest()")
+        self.assertIsNone(lua.eval("budsUIThreatMeter.scripts.OnUpdate"))
 
 
 if __name__ == "__main__":
