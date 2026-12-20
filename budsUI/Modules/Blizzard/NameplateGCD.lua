@@ -12,6 +12,7 @@ local band = bit.band
 local match = string.match
 local floor = math.floor
 local max, min = math.max, math.min
+local upper = string.upper
 local wipe = wipe
 local pairs = pairs
 
@@ -27,6 +28,15 @@ local UNIT_TOKENS = {
 	"arenapet1", "arenapet2", "arenapet3", "arenapet4", "arenapet5",
 }
 local hasteAuras = { 2825, 32182, 10060, 12472, 26297 }
+local PET_NAMES = {
+	["Spirit Wolf"] = true, ["Дух волка"] = true,
+	["Ebon Gargoyle"] = true, ["Вороная горгулья"] = true, ["Чёрная горгулья"] = true,
+	["Shadowfiend"] = true, ["Исчадие Тьмы"] = true, ["Исчадие тьмы"] = true,
+	["Army of the Dead Ghoul"] = true, ["Mirror Image"] = true, ["Зеркальное изображение"] = true,
+	["Water Elemental"] = true, ["Элементаль воды"] = true,
+	["Treant"] = true, ["Древень"] = true,
+	["Venomous Snake"] = true, ["Viper"] = true, ["Ядовитая змея"] = true, ["Гадюка"] = true,
+}
 
 local states = {}
 local casts = {}
@@ -156,6 +166,28 @@ local function ResolveCast(guid, spellId, spellName)
 	return { guid = guid, name = spellName, class = class, unit = unit, icon = icon, id = id }
 end
 
+local PlateName
+
+local function IsPetGUID(guid)
+	if type(guid) ~= "string" then return false end
+	if match(guid, "^Pet%-") then return true end
+	local high = upper(guid:sub(3, 5) or "")
+	return high == "F14" or high == "F54"
+end
+
+local function IsPetToken(unit)
+	if not unit then return false end
+	return unit == "pet" or match(unit, "pet") ~= nil
+end
+
+local function IsPetPlate(plate, guid)
+	if IsPetGUID(guid) or IsPetGUID(plate.guid) then return true end
+	if IsPetToken(plate.unit) or IsPetToken(UnitForGUID(guid)) then return true end
+	if plate.unitIcon then return true end
+	local name = PlateName(plate)
+	return name and PET_NAMES[BaseName(name)] == true
+end
+
 local function HideIcon(plate)
 	if not plate then return end
 	local gcd = plate.gcdIcon
@@ -280,7 +312,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 	end
 end)
 
-local function PlateName(plate)
+PlateName = function(plate)
 	local hp = plate.hp
 	if not hp then return nil end
 	if hp.oldname then
@@ -324,11 +356,6 @@ local function CreateGcdIcon(plate)
 	border:SetTexture(ICON_BORDER)
 	border:SetAllPoints(gcd)
 	gcd.border = border
-	local cd = CreateFrame("Cooldown", nil, gcd)
-	cd:SetAllPoints(gcd)
-	if cd.SetReverse then cd:SetReverse(true) end
-	cd.noCooldownCount = true
-	gcd.cd = cd
 	plate.gcdIcon = gcd
 	return gcd
 end
@@ -350,6 +377,10 @@ function K.NameplateGCD_Update(plate)
 	end
 	local state, guid = FindPlateState(plate, now)
 	if not state then
+		HideIcon(plate)
+		return
+	end
+	if C.Nameplate.GCDShowPets == false and IsPetPlate(plate, guid) then
 		HideIcon(plate)
 		return
 	end
@@ -375,7 +406,6 @@ function K.NameplateGCD_Update(plate)
 		plate.gcdState = state
 		plate.gcdGUID = guid
 		gcd.icon:SetTexture(state.icon)
-		if gcd.cd.SetCooldown then gcd.cd:SetCooldown(state.start, state.duration) end
 	end
 	gcd:Show()
 end

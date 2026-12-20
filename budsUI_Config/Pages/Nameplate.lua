@@ -165,6 +165,11 @@ local generalSchema = {
 		type = "number", min = 12, max = 64, step = 1,
 		enabledBy = { "Nameplate.Enable", "Nameplate.GCD" },
 	}),
+	T("GCDShowPets", L_GUI_NAMEPLATE_GCD_PETS or "GCD icon on pets", {
+		type = "toggle",
+		enabledBy = { "Nameplate.Enable", "Nameplate.GCD" },
+		desc = "Show the GCD icon on pet and guardian nameplates.",
+	}),
 	T("ArenaNumbers", L_GUI_NAMEPLATE_ARENA_NUMBERS or "Arena numbers", {
 		type = "toggle",
 		enabledBy = "Nameplate.Enable",

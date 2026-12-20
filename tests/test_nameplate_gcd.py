@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PRELUDE = """
 C.Nameplate = {
-    Enable = true, GCD = true, GCDSize = 22,
+    Enable = true, GCD = true, GCDSize = 22, GCDShowPets = true,
     GoodColor = { 0, 1, 0 }, BadColor = { 1, 0, 0 }, NearColor = { 1, 1, 0 },
     Height = 12, Width = 100, AdditionalWidth = 0, AdditionalHeight = 0,
     HealthValue = false, Auras = false, ClassIcons = false, EnhanceThreat = false,
@@ -97,8 +97,7 @@ class NameplateGCDTests(unittest.TestCase):
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), True)
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.icon.texture"), "Icon 42833")
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.width"), 22)
-        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.cd.cooldownStart"), 100)
-        self.assertAlmostEqual(self.lua.eval("Test.plate.gcdIcon.cd.cooldownDuration"), 1.3)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.cd == nil"), True)
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.gcdAnchor == Test.plate.hp"), True)
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.points[1][1]"), "RIGHT")
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.points[1][4]"), -4)
@@ -107,7 +106,13 @@ class NameplateGCDTests(unittest.TestCase):
         self.lua.execute("Test.now = 100")
         cast_success(self.lua, spell_id=2094)
         update(self.lua)
-        self.assertAlmostEqual(self.lua.eval("Test.plate.gcdIcon.cd.cooldownDuration"), 1.0)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), True)
+        self.lua.execute("Test.now = 100.9")
+        update(self.lua)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), True)
+        self.lua.execute("Test.now = 101.05")
+        update(self.lua)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), False)
 
     def test_unknown_or_triggered_spell_is_ignored(self):
         self.lua.execute("Test.now = 100")
@@ -168,6 +173,21 @@ class NameplateGCDTests(unittest.TestCase):
         cast_success(self.lua)
         update(self.lua)
         self.assertEqual(self.lua.eval("Test.plate.gcdIcon.gcdAnchor == Test.plate.arenaLabel"), True)
+
+    def test_pet_gcd_can_be_disabled_and_player_still_shows(self):
+        self.lua.execute('Test.plate.hp.oldname:SetText("Wolf")')
+        self.lua.execute("Test.now = 100")
+        cast_success(self.lua, guid="0xF140000000000001", name="Wolf")
+        update(self.lua)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), True)
+        self.lua.execute("C.Nameplate.GCDShowPets = false")
+        update(self.lua)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), False)
+        self.lua.execute('Test.plate.hp.oldname:SetText("Enemy")')
+        self.lua.execute("Test.now = 200")
+        cast_success(self.lua, guid="0xENEMY", name="Enemy")
+        update(self.lua)
+        self.assertEqual(self.lua.eval("Test.plate.gcdIcon.shown"), True)
 
     def test_disabled_option_hides_icon_and_clears_state(self):
         self.lua.execute("Test.now = 100")

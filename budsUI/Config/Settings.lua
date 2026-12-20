@@ -368,6 +368,7 @@ C["Nameplate"] = {
 	-- Enemy GCD icon left of the nameplate (SarychUI)
 	["GCD"] = true,
 	["GCDSize"] = 22,
+	["GCDShowPets"] = false,
 	-- Totem nameplate icons (FrostAtomUI Totems port)
 	["TotemIcons"] = true,
 	["TotemFilter"] = "important",
