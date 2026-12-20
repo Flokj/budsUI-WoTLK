@@ -201,6 +201,8 @@ end
 function Frame:IsShown() return self.shown end
 function Frame:IsMouseOver() return Test.mouseover == true end
 function Frame:SetValue(value) self.__barValue = value end
+function Frame:SetCooldown(start, duration) self.cooldownStart = start; self.cooldownDuration = duration; self.shown = true end
+function Frame:SetReverse(value) self.reverse = value end
 function Frame:SetMinMaxValues(min, max) self.minMax = { min, max } end
 function Frame:SetValueStep(step) self.valueStep = step end
 function Frame:SetOrientation(orientation) self.orientation = orientation end

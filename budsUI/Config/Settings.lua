@@ -365,6 +365,9 @@ C["Nameplate"] = {
 	["PetIconTargetBorder"] = true,
 	-- Arena opponent number left of enemy nameplates
 	["ArenaNumbers"] = true,
+	-- Enemy GCD icon left of the nameplate (SarychUI)
+	["GCD"] = true,
+	["GCDSize"] = 22,
 	-- Totem nameplate icons (FrostAtomUI Totems port)
 	["TotemIcons"] = true,
 	["TotemFilter"] = "important",

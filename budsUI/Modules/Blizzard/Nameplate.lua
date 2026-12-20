@@ -496,6 +496,9 @@ local function ApplyBlacklistHide(frame)
 	if K.NameplateTotems_OnBlacklisted then
 		K.NameplateTotems_OnBlacklisted(frame)
 	end
+	if K.NameplateGCD_OnBlacklisted then
+		K.NameplateGCD_OnBlacklisted(frame)
+	end
 	-- Neutralize the hit zone via the secure HitRect module: click rect (w, 0).
 	-- Runs inside the WrapScript sweep, so it survives combat lockdown.
 	if K.NameplateHitRect_Update then
@@ -583,6 +586,9 @@ local function OnHide(frame)
 	-- Release totem icon claims (FrostAtomUI Totems port)
 	if K.NameplateTotems_OnPlateHide then
 		K.NameplateTotems_OnPlateHide(frame)
+	end
+	if K.NameplateGCD_OnPlateHide then
+		K.NameplateGCD_OnPlateHide(frame)
 	end
 
 	-- Release guid ownership so a hidden plate never blocks a new bind
@@ -1529,6 +1535,14 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 					K.Print("NameplateArenaNumbers error:", err)
 				end
 			end
+
+			-- Enemy GCD icon left of the plate (SarychUI port)
+			if K.NameplateGCD_Update then
+				local ok, err = pcall(K.NameplateGCD_Update, frame)
+				if not ok and C.General.DeveloperMode then
+					K.Print("NameplateGCD error:", err)
+				end
+			end
 			
 			-- Threat update (only when in combat and threat system active)
 			if C.Nameplate.EnhanceThreat and InCombatLockdown() then
@@ -1640,6 +1654,9 @@ local function RefreshConfig()
 	end
 	if K.NamePlateAuras_RefreshConfig then
 		K.NamePlateAuras_RefreshConfig()
+	end
+	if K.NameplateGCD_Refresh then
+		K.NameplateGCD_Refresh()
 	end
 end
 K.Nameplate_RefreshConfig = RefreshConfig

@@ -156,6 +156,15 @@ local generalSchema = {
 		desc = "Draw a white frame and background around a pet icon that is your target.",
 	}),
 	{ header = L_GUI_NAMEPLATE_INDICATORS or "Indicators" },
+	T("GCD", L_GUI_NAMEPLATE_GCD_ICON or "GCD icon", {
+		type = "toggle",
+		enabledBy = "Nameplate.Enable",
+		desc = "Show the enemy global cooldown spell icon to the left of the nameplate.",
+	}),
+	T("GCDSize", L_GUI_NAMEPLATE_GCD_SIZE or "GCD icon size", {
+		type = "number", min = 12, max = 64, step = 1,
+		enabledBy = { "Nameplate.Enable", "Nameplate.GCD" },
+	}),
 	T("ArenaNumbers", L_GUI_NAMEPLATE_ARENA_NUMBERS or "Arena numbers", {
 		type = "toggle",
 		enabledBy = "Nameplate.Enable",
