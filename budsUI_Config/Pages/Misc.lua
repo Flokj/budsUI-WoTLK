@@ -168,8 +168,16 @@ ns.RegisterPage({
 			type = "toggle", enabledBy = "Misc.DeathRecap",
 			desc = "Also list incoming heals you received before death in green.",
 		}),
+		T("DeathRecapArenaDeaths", L_GUI_MISC_DEATHRECAP_ARENA or "Track every death in arena", {
+			type = "toggle", enabledBy = "Misc.DeathRecap",
+			desc = "In arena, keep a death recap for every player (teammates and enemies) and print a chat link.",
+			apply = function()
+				local K = ns.Engine()
+				if K and K.UpdateDeathRecapConfig then K.UpdateDeathRecapConfig() end
+			end,
+		}),
 		T("DeathRecapEntries", L_GUI_MISC_DEATHRECAP_ENTRIES or "Hits shown", {
-			type = "number", min = 3, max = 10, step = 1, enabledBy = "Misc.DeathRecap",
+			type = "number", min = 3, max = 15, step = 1, enabledBy = "Misc.DeathRecap",
 			desc = "Number of hits visible at once in the recap window.",
 		}),
 		T("DeathRecapTest", L_GUI_MISC_DEATHRECAP_OPEN or "Open recap window", {

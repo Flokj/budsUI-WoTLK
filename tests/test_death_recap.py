@@ -39,13 +39,13 @@ class AddonRuntime:
         self.lua.eval("Fire")("PLAYER_LOGIN")
         self.lua.eval("Fire")("PLAYER_ENTERING_WORLD")
 
-    def damage(self, *, caster_flag=None, dest=None, amount=3000, subevent="SPELL_DAMAGE"):
+    def damage(self, *, caster_flag=None, dest=None, amount=3000, subevent="SPELL_DAMAGE", source_name="Enemy"):
         """3.3.5 CLEU fixture, optionally with the boolean hideCaster slot."""
         g = self.lua.globals()
         header = [g.Test.now, subevent]
         if caster_flag is not None:
             header.append(caster_flag)
-        header.extend(["0x0000000000000002", "Enemy", 0x540,
+        header.extend(["0x0000000000000002", source_name, 0x540,
                        dest or g.Test.playerGUID, "Player", 0x511])
         if subevent == "SWING_DAMAGE":
             payload = [amount, 0, 1, 0, 0, 0, False, False, False]
@@ -233,7 +233,7 @@ class DeathRecapTests(unittest.TestCase):
         self.assertEqual(frame.entries[2].kind, "heal")
         self.assertEqual(frame.entries[2].amount, 1000)
         self.assertEqual(frame.killIndex, 1)
-        self.assertIn("4.0k", frame.title.GetText(frame.title))
+        self.assertEqual(frame.title.GetText(frame.title), "Death recap")
 
     def test_second_death_does_not_reuse_first_deaths_hits(self):
         rt = AddonRuntime()
@@ -248,6 +248,115 @@ class DeathRecapTests(unittest.TestCase):
         self.assertEqual(len(frame.entries), 1)
         self.assertEqual(frame.entries[1].amount, 900)
         self.assertIn("|Hbudsrecap:2|h", rt.lua.globals().Test.messages[2])
+
+    def test_source_name_uses_class_color_and_drops_realm(self):
+        rt = AddonRuntime()
+        rt.boot_recap()
+        g = rt.lua.globals()
+        rt.lua.execute("RAID_CLASS_COLORS = { MAGE = { r = 0.5, g = 0.25, b = 0.8 } }")
+        rt.damage(amount=3000, source_name="Enemy-Realm")
+        rt.kill()
+        frame = g.budsUI_DeathRecap
+        row = frame.rows[1]
+        text = row.text.GetText(row.text)
+        self.assertIn("|cff8040ccEnemy|r", text)
+        self.assertNotIn("Realm", text)
+        row.GetScript(row, "OnEnter")(row)
+        lines = list(g.GameTooltip.lines.values())
+        self.assertTrue(any("|cff8040ccEnemy|r" in line[1] for line in lines))
+
+    def test_physical_school_uses_debuff_none_color(self):
+        rt = AddonRuntime()
+        rt.boot_recap()
+        rt.damage(subevent="SWING_DAMAGE", amount=1400)
+        rt.kill()
+        row = rt.lua.globals().budsUI_DeathRecap.rows[1]
+        self.assertIn("|cffCC0000Melee|r", row.text.GetText(row.text))
+
+    def test_row_health_bar_value_and_percent_match_recorded_health(self):
+        rt = AddonRuntime()
+        rt.boot_recap()
+        g = rt.lua.globals()
+        g.Test.health = 2500
+        g.Test.healthMax = 10000
+        rt.damage(amount=3000)
+        rt.kill()
+        frame = g.budsUI_DeathRecap
+        row = frame.rows[1]
+        self.assertEqual(row.GetValue(row), 25)
+        self.assertEqual(row.value.GetText(row.value), "25%")
+        self.assertAlmostEqual(row.statusColor[1], 0.66)
+        self.assertAlmostEqual(row.statusColor[2], 0.25)
+        self.assertIn("3.0k", row.text.GetText(row.text))
+        self.assertIn("Fireball", row.text.GetText(row.text))
+
+    def test_row_health_bars_differ_between_hits_and_heal_is_green(self):
+        rt = AddonRuntime()
+        rt.boot_recap()
+        g = rt.lua.globals()
+        g.Test.health = 8000
+        g.Test.healthMax = 10000
+        rt.damage(amount=1000)
+        g.Test.now = 100.5
+        g.Test.health = 2000
+        rt.damage(amount=500)
+        g.Test.now = 100.8
+        g.Test.health = 3500
+        rt.lua.eval("Fire")("COMBAT_LOG_EVENT_UNFILTERED", 100.8, "SPELL_HEAL",
+                            "0x0000000000000004", "Healer", 0x511,
+                            g.Test.playerGUID, "Player", 0x511,
+                            2061, "Flash Heal", 2, 2000, 500, 0, False)
+        rt.kill()
+        frame = g.budsUI_DeathRecap
+        heal, newest, older = frame.rows[1], frame.rows[2], frame.rows[3]
+        self.assertEqual(newest.GetValue(newest), 20)
+        self.assertEqual(newest.value.GetText(newest.value), "20%")
+        self.assertEqual(older.GetValue(older), 80)
+        self.assertEqual(older.value.GetText(older.value), "80%")
+        self.assertEqual(heal.GetValue(heal), 35)
+        self.assertAlmostEqual(heal.statusColor[2], 0.66)
+        self.assertIn("Flash Heal", heal.text.GetText(heal.text))
+
+    def test_arena_tracks_teammate_death_and_prints_link(self):
+        rt = AddonRuntime()
+        g = rt.lua.globals()
+        g.Test.instanceType = "arena"
+        rt.lua.execute("Test.unitGUIDs = { party1 = \"0x0000000000000003\" }")
+        rt.lua.execute("Test.unitHealth = { party1 = 2000 }")
+        rt.boot_recap(wrappers=False)
+        rt.damage(dest="0x0000000000000003", amount=3000)
+        rt.lua.eval("Fire")("COMBAT_LOG_EVENT_UNFILTERED", 100, "UNIT_DIED",
+                            "0x0000000000000000", "", 0,
+                            "0x0000000000000003", "Ally-Realm", 0x511)
+        messages = list(g.Test.messages.values())
+        self.assertEqual(len(messages), 1)
+        self.assertIn("|Hbudsrecap:1|h", messages[0])
+        self.assertIn("Ally", messages[0])
+        g.K.OpenDeathRecap(1)
+        frame = g.budsUI_DeathRecap
+        self.assertIn("Death recap: ", frame.title.GetText(frame.title))
+        self.assertIn("Ally", frame.title.GetText(frame.title))
+        self.assertEqual(frame.entries[1].amount, 3000)
+        self.assertEqual(frame.rows[1].GetValue(frame.rows[1]), 20)
+
+    def test_enemy_hunter_feign_death_waits_for_party_kill(self):
+        rt = AddonRuntime()
+        g = rt.lua.globals()
+        g.Test.instanceType = "arena"
+        rt.lua.execute("Test.unitGUIDs = { arena1 = \"0x0000000000000009\" }")
+        rt.lua.execute("GetPlayerInfoByGUID = function(guid) if guid == \"0x0000000000000009\" then return \"Hunter\", \"HUNTER\" end return \"Mage\", \"MAGE\" end")
+        rt.boot_recap(wrappers=False)
+        rt.damage(dest="0x0000000000000009", amount=1000)
+        rt.lua.eval("Fire")("COMBAT_LOG_EVENT_UNFILTERED", 100, "UNIT_DIED",
+                            "0x0000000000000000", "", 0,
+                            "0x0000000000000009", "Hunter", 0x408)
+        self.assertEqual(len(g.Test.messages), 0)
+        rt.lua.eval("Fire")("COMBAT_LOG_EVENT_UNFILTERED", 100, "PARTY_KILL",
+                            "0x0000000000000000", "Player", 0x511,
+                            "0x0000000000000009", "Hunter", 0x408)
+        messages = list(g.Test.messages.values())
+        self.assertEqual(len(messages), 1)
+        self.assertIn("|Hbudsrecap:1|h", messages[0])
 
     def test_ru_environment_and_damage_school_are_translated(self):
         rt = AddonRuntime(locale="ruRU")

@@ -290,10 +290,19 @@ GetLocale = function() return Test.locale end
 InCombatLockdown = function() return Test.combat == true end
 IsLoggedIn = function() return Test.loggedIn ~= false end
 GetTime = function() return Test.now end
-UnitGUID = function(unit) return unit == "player" and Test.playerGUID or nil end
+UnitGUID = function(unit)
+	if Test.unitGUIDs and Test.unitGUIDs[unit] then return Test.unitGUIDs[unit] end
+	return unit == "player" and Test.playerGUID or nil
+end
 UnitName = function(unit) return unit == "player" and (Test.playerName or "Player") or Test.npcName end
-UnitHealth = function() return Test.health end
-UnitHealthMax = function() return Test.healthMax end
+UnitHealth = function(unit)
+	if Test.unitHealth and Test.unitHealth[unit] then return Test.unitHealth[unit] end
+	return Test.health
+end
+UnitHealthMax = function(unit)
+	if Test.unitHealthMax and Test.unitHealthMax[unit] then return Test.unitHealthMax[unit] end
+	return Test.healthMax
+end
 IsInInstance = function() return Test.instanceType ~= "none", Test.instanceType end
 GetItemInfo = function() return nil end
 GetSpellTexture = function() return nil end
@@ -356,7 +365,7 @@ C = {
 	},
 	Chat = { Enable = true },
 	Tooltip = { Enable = true },
-	Misc = { DeathRecap = true, DeathRecapAutoOpen = true, DeathRecapHeals = true, DeathRecapEntries = 5 },
+	Misc = { DeathRecap = true, DeathRecapAutoOpen = true, DeathRecapHeals = true, DeathRecapArenaDeaths = true, DeathRecapEntries = 10 },
 }
 K.Backdrop = { bgFile = "Blank", edgeFile = "Border", insets = { left = 2, right = 2, top = 2, bottom = 2 } }
 K.Print = function(...)

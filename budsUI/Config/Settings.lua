@@ -308,7 +308,8 @@ C["Misc"] = {
 	["DeathRecap"] = true,
 	["DeathRecapAutoOpen"] = false,
 	["DeathRecapHeals"] = true,
-	["DeathRecapEntries"] = 8,
+	["DeathRecapArenaDeaths"] = true,
+	["DeathRecapEntries"] = 10,
 }
 -- Internal Cooldowns Options
 C["InternalCooldowns"] = {

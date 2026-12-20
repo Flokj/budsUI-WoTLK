@@ -252,6 +252,7 @@ L_ICD_FORMAT = "Внутренний кулдаун: %d сек."
 -- Death recap
 L_RECAP_TITLE = "Причина смерти"
 L_RECAP_YOU_DIED = "Вы погибли."
+L_RECAP_PLAYER_DIED = "%s погиб."
 L_RECAP_EMPTY = "Смертей пока не записано"
 L_RECAP_MELEE = "Ближний бой"
 L_RECAP_BURST = "-%s за %.1f сек."

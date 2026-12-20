@@ -231,13 +231,33 @@ local STALE_CAST_GRACE = 1
 local CASTBAR_ICON_SIZE = 18
 local CASTBAR_ICON_GAP = 2
 local CASTBAR_ICON_Y = 0
+local CASTBAR_ICON_BORDER = "Interface\\AddOns\\" .. K.Directory .. "\\Media\\Textures\\CastIconBorder.tga"
+-- Blizzard's original cast icon is parked here so its re-anchoring cannot affect ours.
+local castIconTrash = CreateFrame("Frame")
+castIconTrash:Hide()
 
--- Position the castbar icon once at skin time (calling it again would jerk the icon).
 local function LayoutCastIcon(cb)
 	if not cb or not cb.castHolder or not cb.icon then return end
 	cb.icon:ClearAllPoints()
 	cb.icon:SetPoint("RIGHT", cb.castHolder, "LEFT", -CASTBAR_ICON_GAP, CASTBAR_ICON_Y)
 	cb.icon:SetSize(CASTBAR_ICON_SIZE, CASTBAR_ICON_SIZE)
+end
+
+-- Mirror the live texture from Blizzard's (hidden) cast icon onto our own icon.
+local function SyncCastIcon(cb)
+	if not cb or not cb.icon then return end
+	local texture = cb.castTexture
+	if not texture or texture == "" then
+		texture = cb.blizzardIcon and cb.blizzardIcon:GetTexture()
+	end
+	if texture and texture ~= "" then
+		if cb.icon:GetTexture() ~= texture then
+			cb.icon:SetTexture(texture)
+		end
+		if cb:IsShown() and not cb.icon:IsShown() then
+			cb.icon:Show()
+		end
+	end
 end
 
 local function UpdateCastTarget(bar, unit, spell)
@@ -312,7 +332,8 @@ local function UpdateCastSpell(bar)
 	-- a trustworthy notInterruptible flag. Aura immunity is checked separately.
 	if not CAST_LOCK_UNITS[unit] then locked = nil end
 	bar.castLocked = locked
-	if bar.icon and texture then bar.icon:SetTexture(texture); bar.icon:Show() end
+	bar.castTexture = texture
+	SyncCastIcon(bar)
 	local text = C.Nameplate.CastBarName == true and spell or ""
 	if bar.name and bar.name:GetText() ~= (text or "") then
 		bar.name:SetText(text or "")
@@ -337,6 +358,7 @@ local function ClearCastSpell(bar)
 	bar.isChannel = nil
 	bar.castLocked = nil
 	bar.castUnit = nil
+	bar.castTexture = nil
 	bar.staleSince = nil
 	if bar.icon then bar.icon:Hide() end
 	if bar.name then bar.name:SetText("") end
@@ -709,9 +731,6 @@ local function UpdateObjects(frame)
 	frame.overlay:ClearAllPoints()
 	frame.overlay:SetAllPoints(frame.hp)
 
-	-- Keep the cast icon at its FrostAtomUI position after plate re-layouts.
-	if frame.cb then LayoutCastIcon(frame.cb) end
-
 	HideObjects(frame)
 end
 
@@ -842,18 +861,22 @@ local function SkinObjects(frame, nameFrame)
 		frame.class:Hide()
 	end
 
-	-- Castbar icon (stock cbicon left of the holder); Blizzard re-layout on casts is accepted.
-	cb.icon = cbicon
+	-- Own castbar icon (FrostAtomUI): Blizzard's stock icon is moved to hidden
+	-- trash and only read for its texture, so Blizzard cannot re-anchor it.
+	local icon = cb:CreateTexture(nil, "BORDER")
+	icon:SetTexCoord(unpack(K.TexCoords))
+	cb.icon = icon
+	cb.blizzardIcon = cbicon
+	cbicon:SetParent(castIconTrash)
 	LayoutCastIcon(cb)
-	cbicon:SetTexCoord(unpack(K.TexCoords))
-	cbicon:SetDrawLayer("OVERLAY")
-	CreateVirtualFrame(cb, cb.icon)
-	-- FrostAtomUI frames the cast icon with a subtle border only (buttonNormal
-	-- frame, transparent center) — no dark square behind the icon.
-	cb.backdrop:SetBackdropColor(0, 0, 0, 0)
+	local iconBorder = cb:CreateTexture(nil, "ARTWORK")
+	iconBorder:SetTexture(CASTBAR_ICON_BORDER)
+	iconBorder:SetAllPoints(icon)
+	cb.iconBorder = iconBorder
 
 	cb.shield = cbshield
 	if K.NamePlateCastEnhancements then K.NamePlateCastEnhancements.Setup(cb) end
+	cb:SetScript("OnUpdate", SyncCastIcon)
 	cb:HookScript("OnValueChanged", CastTextUpdate)
 	cb:HookScript("OnShow", function(bar)
 		local plate = bar:GetParent()
@@ -871,7 +894,7 @@ local function SkinObjects(frame, nameFrame)
 			return
 		end
 		bar.last = nil
-		LayoutCastIcon(bar)
+		SyncCastIcon(bar)
 		UpdateCastSpell(bar)
 	end)
 	cb:HookScript("OnHide", ClearCastSpell)

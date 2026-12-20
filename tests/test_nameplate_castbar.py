@@ -53,12 +53,12 @@ UnitGUID = function(unit) return (Test.unitGUIDs or {})[unit] end
 UnitCastingInfo = function(unit)
     local c = (Test.casting or {})[unit]
     if not c then return nil end
-    return c.name, c.text, c.texture, c.start, c.finish, c.trade, c.id, c.locked
+    return c.name, c.text, c.text, c.texture, c.start, c.finish, c.trade, c.id, c.locked
 end
 UnitChannelInfo = function(unit)
     local c = (Test.channeling or {})[unit]
     if not c then return nil end
-    return c.name, c.text, c.texture, c.start, c.finish, c.locked
+    return c.name, c.text, c.text, c.texture, c.start, c.finish, c.trade, c.locked
 end
 UnitIsPlayer = function() return false end
 UnitIsFriend = function() return false end
@@ -177,6 +177,60 @@ class NameplateCastbarTests(unittest.TestCase):
         self.lua.execute(TICK)
         self.assertEqual(self.lua.execute("return Test.plate.cb.shown"), True)
         self.assertEqual(self.lua.execute("return Test.plate.cb.name.text"), "Searing Totem")
+
+    def test_cast_icon_is_own_texture_and_blizzard_icon_is_parked(self):
+        make_plate(self.lua, "Shammy")
+        self.lua.execute(TICK)
+        state = self.lua.execute("""
+            local cb = Test.plate.cb
+            local stock = cb.blizzardIcon
+            return cb.icon ~= stock, stock:GetParent() ~= Test.plate,
+                stock:GetParent():IsShown(), cb.icon:GetParent() == cb,
+                cb.icon:GetDrawLayer(), cb.iconBorder:GetDrawLayer(),
+                cb.iconBorder:GetParent() == cb,
+                cb.iconBorder.allPoints == cb.icon,
+                cb.iconBorder:GetTexture()
+        """)
+        self.assertTrue(state[0])
+        self.assertTrue(state[1])
+        self.assertFalse(state[2])
+        self.assertTrue(state[3])
+        self.assertEqual(state[4], "BORDER")
+        self.assertEqual(state[5], "ARTWORK")
+        self.assertTrue(state[6])
+        self.assertTrue(state[7])
+        self.assertIn("CastIconBorder.tga", state[8])
+
+    def test_custom_cast_icon_mirrors_blizzard_texture_and_keeps_position(self):
+        make_plate(self.lua, "Shammy")
+        self.lua.execute(TICK)
+        self.lua.execute("""
+            Test.plate.cb.blizzardIcon:SetTexture("Icon 3599")
+            Test.plate.cb.blizzardIcon:ClearAllPoints()
+            Test.plate.cb.blizzardIcon:SetPoint("LEFT", 111, 222)
+            Test.plate.cb.scripts.OnUpdate(Test.plate.cb, 0.1)
+        """)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon:GetTexture()"), "Icon 3599")
+        anchor = self.lua.eval("""(function()
+            local point, relative, relativePoint, x, y = Test.plate.cb.icon:GetPoint(1)
+            return { point = point, holder = relative == Test.plate.cb.castHolder,
+                relativePoint = relativePoint, x = x, y = y }
+        end)()""")
+        self.assertEqual(anchor.point, "RIGHT")
+        self.assertTrue(anchor.holder)
+        self.assertEqual(anchor.relativePoint, "LEFT")
+        self.assertEqual(anchor.x, -2)
+        self.assertEqual(anchor.y, 0)
+
+    def test_custom_cast_icon_uses_unit_cast_texture(self):
+        make_plate(self.lua, "Shammy")
+        self.lua.execute("Test.unitNames = { target = 'Shammy' }")
+        self.lua.execute("Test.unitGUIDs = { target = '0xF13000000010E259' }")
+        self.lua.execute("Test.plate.guid = '0xF13000000010E259'")
+        self.lua.execute(
+            "Test.casting = { target = { name = 'Fireball', texture = 'Icon 133', start = 100000, finish = 2500 } }")
+        self.lua.execute(TICK)
+        self.assertEqual(self.lua.execute("return Test.plate.cb.icon:GetTexture()"), "Icon 133")
 
     def test_live_channel_on_resolved_unit_keeps_bar(self):
         make_plate(self.lua, "Enemy")
