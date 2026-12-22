@@ -50,11 +50,6 @@ local generalSchema = {
 		desc = "Automatically show nameplates in combat.",
 		enabledBy = "Nameplate.Enable",
 	}),
-	T("ClassIcons", L_GUI_NAMEPLATE_CLASS_ICON or "Class icons in PvP", {
-		type = "toggle",
-		desc = "Icons by class in PvP.",
-		enabledBy = "Nameplate.Enable",
-	}),
 	{ header = "Auras" },
 	T("Auras", L_GUI_NAMEPLATE_SHOW_DEBUFFS or "Show debuffs", {
 		type = "toggle",

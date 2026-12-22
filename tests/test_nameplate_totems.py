@@ -147,15 +147,13 @@ class TotemIconModeTests(unittest.TestCase):
         self.assertEqual(self.lua.execute("return Test.plate.hp.alpha"), None)
         self.assertEqual(self.lua.execute("return #Test.hitRectCalls"), 0)
 
-    def test_target_gets_the_1_2x_bump(self):
+    def test_target_gets_the_1_2x_bump_inside_fixed_hitbox(self):
         make_plate(self.lua, "Spell 2484")
         self.lua.execute("Test.unitNames = { target = 'Spell 2484' }")
         self.lua.execute("K.NameplateTotems_Update(Test.plate)")
-        width = self.lua.execute("return Test.hitRectCalls[#Test.hitRectCalls].w")
-        self.assertAlmostEqual(width, 24 * 1.2 + 14, places=6)
-        self.lua.execute("K.NameplateTotems_Update(Test.plate)")
-        # Second pass runs with the debounced target state already set.
         self.assertAlmostEqual(self.lua.execute("return Test.plate.totem.iconSize"), 24 * 1.2, places=6)
+        width = self.lua.execute("return Test.hitRectCalls[#Test.hitRectCalls].w")
+        self.assertAlmostEqual(width, 24 + 6 + 8, places=6)
 
     def test_combat_log_summon_binds_timer_and_destroy_releases(self):
         make_plate(self.lua, "Spell 2484")
@@ -258,7 +256,9 @@ class TotemIconModeTests(unittest.TestCase):
         self.lua.execute("K.NameplateTotems_OnPlateHide(Test.plate)")
         self.assertEqual(self.lua.execute("return Test.plate.totemSpell"), None)
         self.assertEqual(self.lua.execute("return Test.plate.totem.shown"), False)
-        # The full plate is skinned again for the recycled stock frame.
+        # UI restore is deferred to OnShow so hiding never flashes a full plate.
+        self.assertEqual(self.lua.execute("return Test.plate.hp.alpha"), 0)
+        self.lua.execute("K.NameplateTotems_OnPlateShow(Test.plate)")
         self.assertEqual(self.lua.execute("return Test.plate.hp.alpha"), 1)
 
     def test_blacklisted_totem_never_shows_the_icon(self):

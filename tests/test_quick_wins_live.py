@@ -172,6 +172,11 @@ C.Tooltip = { Enable = true, SpellID = false }
 C.Aura = { CastBy = true }
 L_TOOLTIP_ITEM_ID = "Item ID"
 L_TOOLTIP_SPELL_ID = "Spell ID"
+L_TOOLTIP_NPC_ID = "NPC ID"
+UnitGUID = function(unit) return Test.guid end
+UnitIsPlayer = function() return Test.isPlayer end
+UnitExists = function() return Test.mouseover end
+GetMouseFocus = function() return nil end
 SlashCmdList = {}
 hooksecurefunc = function(target, key, cb)
     if type(target) == "table" and key and cb then
@@ -184,6 +189,8 @@ end
 function GameTooltipSpell_Fake() end
 GameTooltip = CreateFrame("Frame", "GameTooltip", UIParent)
 GameTooltip:SetScript("OnTooltipSetSpell", nil)
+function GameTooltip:GetUnit() return Test.unitName, Test.unit end
+function GameTooltip:NumLines() return 0 end
 ItemRefTooltip = CreateFrame("Frame", "ItemRefTooltip", UIParent)
 ItemRefShoppingTooltip1 = CreateFrame("Frame", "ItemRefShoppingTooltip1", UIParent)
 ItemRefShoppingTooltip2 = CreateFrame("Frame", "ItemRefShoppingTooltip2", UIParent)
@@ -216,6 +223,19 @@ class SpellIDLiveTests(unittest.TestCase):
         self.assertIsNone(rt.scalar("return GameTooltip:GetScript('OnTooltipSetSpell')"))
         rt.scalar("C.Tooltip.Enable = true; K.NotifyConfigChange('Tooltip', 'Enable'); runTimers()")
         self.assertIsNotNone(rt.scalar("return GameTooltip:GetScript('OnTooltipSetSpell')"))
+
+    def test_npc_id_is_added_to_unit_tooltip(self):
+        rt = SpellIDRuntime()
+        rt.scalar("C.Tooltip.SpellID = true; K.SpellID_Apply()")
+        rt.scalar("Test.unit = 'mouseover'; Test.unitName = 'Mob'; Test.guid = '0xF1300001ABCD0'; Test.isPlayer = false; Test.mouseover = true")
+        rt.scalar("GameTooltip:GetScript('OnTooltipSetUnit')(GameTooltip)")
+        line = rt.scalar("return GameTooltip.lines[1] and GameTooltip.lines[1][1] or nil")
+        self.assertIn("NPC ID", line)
+        self.assertIn("427", line)
+        self.assertEqual(rt.scalar("return GameTooltip.lines[1][2]"), "")
+        rt.scalar("Test.unit = 'mouseover'; Test.isPlayer = true; GameTooltip.lines = {}")
+        rt.scalar("GameTooltip:GetScript('OnTooltipSetUnit')(GameTooltip)")
+        self.assertIsNone(rt.scalar("return GameTooltip.lines[1]"))
 
 
 INTERRUPT_PRELUDE = """

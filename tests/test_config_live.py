@@ -132,26 +132,6 @@ class NameplateLiveTests(unittest.TestCase):
         self.notify(lua, "HealthValue")
         self.assertFalse(lua.eval("Test.plate.hp.value:IsShown()"))
 
-    def test_class_icons_apply_live(self):
-        lua = self.boot()
-        self.assertFalse(lua.eval("Test.plate.class:IsShown()"))
-        lua.execute("C.Nameplate.ClassIcons = true")
-        self.notify(lua, "ClassIcons")
-        # Non-class plate keeps the icon hidden.
-        self.assertFalse(lua.eval("Test.plate.class:IsShown()"))
-        # Class-coloured plate shows one cropped class icon.
-        lua.execute("Test.plate.hp.GetStatusBarColor = function() return 0.69, 0.83, 0.9 end")
-        self.notify(lua, "ClassIcons")
-        self.assertTrue(lua.eval("Test.plate.class:IsShown()"))
-        self.assertEqual(lua.eval("Test.plate.class.texCoord[1]"), 0.2)
-        self.assertEqual(lua.eval("Test.plate.class.texCoord[2]"), 0.4)
-        self.assertTrue(lua.eval("Test.plate.class.Glow:IsShown()"))
-        # Turning the option off hides it again live.
-        lua.execute("C.Nameplate.ClassIcons = false")
-        self.notify(lua, "ClassIcons")
-        self.assertFalse(lua.eval("Test.plate.class:IsShown()"))
-        self.assertFalse(lua.eval("Test.plate.class.Glow:IsShown()"))
-
     def test_combat_only_option_applies_live_and_restores(self):
         lua = self.boot()
         lua.execute("C.Nameplate.Combat = true")

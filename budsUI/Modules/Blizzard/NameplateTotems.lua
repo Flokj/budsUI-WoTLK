@@ -253,31 +253,26 @@ end
 -- FrostAtom setSize: holder = iconSize + BORDER_INSET*2, icon inset 3.
 local function sizedTotem(totem, iconSize, baseSize)
 	totem.iconSize = iconSize
-	totem.baseSize = baseSize or iconSize
+	totem.baseSize = (baseSize or iconSize) + BORDER_INSET * 2
 	local size = iconSize + BORDER_INSET * 2
 	totem:SetSize(size, size)
 end
 
--- FrostAtom snapTotem: anchor TOPLEFT so the icon can grow from the center of its
--- base size, and snap the offsets to whole screen pixels.
+-- Center-anchored so enlarging on target grows from the middle without a sideways jump.
 local function snapTotem(plate, totem)
 	local scale = totem:GetScale()
 	if not scale or scale <= 0 then
 		scale = 1
 	end
-	local function snap(value)
-		return floor(value * scale + 0.5) / scale
-	end
 	local base = totem.baseSize or totem.iconSize
-	local x = snap((plate:GetWidth() - totem:GetWidth()) / 2)
-	local y = snap(HIT_PADDING + (totem:GetHeight() - base) / 2)
+	local y = floor((-HIT_PADDING + (totem:GetHeight() - base) / 2) * scale + 0.5) / scale
 	local parent = totem:GetParent()
-	if totem.snapX == x and totem.snapY == y and totem.anchorParent == parent then
+	if totem.snapY == y and totem.anchorParent == parent and totem.anchorPlate == plate then
 		return
 	end
-	totem.snapX, totem.snapY, totem.anchorParent = x, y, parent
+	totem.snapY, totem.anchorParent, totem.anchorPlate = y, parent, plate
 	totem:ClearAllPoints()
-	totem:SetPoint("TOPLEFT", plate, "TOPLEFT", x, y)
+	totem:SetPoint("TOP", plate, "TOP", 0, y)
 end
 
 -- FrostAtom setDetached: totems float on WorldFrame, pet icons stay on the plate.
@@ -307,6 +302,7 @@ end
 local function restoreHit(plate)
 	if plate.totemConcealed or plate.totemHit then
 		plate.totemConcealed = nil
+		plate.totemConcealedSpell = nil
 		plate.totemHit = nil
 		local w = plate.totemW
 		if w and w > 1 and K.NameplateHitRect_Update then
@@ -369,8 +365,6 @@ local function hidePlateUI(plate)
 	suppressCastBar(plate, true)
 	if plate.raidicon then plate.raidicon:Hide() end
 	if plate.threat then plate.threat:Hide() end
-	if plate.class then plate.class:Hide() end
-	if plate.class and plate.class.Glow then plate.class.Glow:Hide() end
 	if plate.healerIcon then plate.healerIcon:Hide() end
 end
 
@@ -395,14 +389,15 @@ local function showPlateUI(plate)
 	if hp.elite then hp.elite:Show() end
 	if hp.name then hp.name:Show() end
 	if hp.level then hp.level:Show() end
-	if hp.value then hp.value:Show() end
+	if hp.value then
+		if C.Nameplate.HealthValue == true then hp.value:Show() else hp.value:Hide() end
+	end
 	if hp.bg then hp.bg:Show() end
 	local overlay = plate.overlay
 	if overlay then
 		overlay:SetTexture(1, 1, 1, 0.15)
 	end
 	if plate.threat then plate.threat:Show() end
-	if plate.class then plate.class:Show() end
 	-- cb/raidicon stay hidden on purpose - Blizzard restores them on the
 	-- next hover/cast/raid target (RestoreBlacklistShow rule).
 end
@@ -449,7 +444,6 @@ local function enterIconMode(plate, spellId)
 		plate.totem:Show()
 	end
 	plate.totemSpell = spellId
-	plate.totemTargetAt = nil
 	plate.totem.icon:SetTexture(spells[spellId].icon or "")
 	setDetached(plate, true)
 	bind(plate)
@@ -463,6 +457,7 @@ local function leaveIconMode(plate)
 	mode[plate] = nil
 	release(plate)
 	plate.totemSpell = nil
+	plate.totemConcealedSpell = nil
 	plate.unitIcon, plate.unitIconCoords = nil, nil
 	setDetached(plate, false)
 	plate.totem:Hide()
@@ -472,7 +467,8 @@ end
 
 -- Full concealment for filtered/blacklisted totems (FrostAtom ApplyHidden
 -- model): plate UI hidden, icon hidden, click rect zeroed until unfiltered.
-local function concealTotem(plate)
+local function concealTotem(plate, spellId)
+	local knownSpell = spellId or plate.totemSpell or plate.totemConcealedSpell
 	if mode[plate] then
 		mode[plate] = nil
 		release(plate)
@@ -482,6 +478,7 @@ local function concealTotem(plate)
 	if not plate.totemConcealed then
 		rememberHit(plate)
 		plate.totemConcealed = true
+		plate.totemConcealedSpell = knownSpell
 		hidePlateUI(plate)
 		if K.NameplateHitRect_Update then
 			K.NameplateHitRect_Update(plate, plate.totemW or plate:GetWidth(), 0, true)
@@ -513,6 +510,26 @@ local function petIcon(plate)
 	return cache.texture, cache.coords, cache.size, stale
 end
 
+local function isPlateTarget(plate)
+	local targetGUID = UnitGUID and UnitGUID("target")
+	if targetGUID and plate.guid and targetGUID == plate.guid then
+		return true
+	end
+	if plate.unit and UnitExists("target") and UnitIsUnit("target", plate.unit) then
+		return true
+	end
+	local targetName = UnitName("target")
+	if not targetName then
+		return false
+	end
+	local name = plateName(plate)
+	if name == targetName or (plate.petCache and plate.petCache.name == targetName) then
+		return true
+	end
+	-- Frost 3.3.5: the client raises the targeted plate's alpha to 1.
+	return UnitExists("target") and plate:GetAlpha() > 0.99
+end
+
 -- Per-pass state update: identify, filter, hit rect, reaction, hover, scale.
 function K.NameplateTotems_Update(plate)
 	if not plate or not plate.totem or plate.hide or not plate:IsShown() then
@@ -521,6 +538,10 @@ function K.NameplateTotems_Update(plate)
 	local totem = plate.totem
 	-- A visible Blizzard plate can change unit without firing OnHide.
 	local spellId = C.Nameplate.TotemIcons == true and identify(plate)
+	local currentName = plateName(plate)
+	if not spellId and C.Nameplate.TotemIcons == true and (not currentName or currentName == "") then
+		spellId = plate.totemSpell or (plate.totemConcealed and plate.totemConcealedSpell)
+	end
 	local unitTexture, unitCoords, unitSize
 	if not spellId and K.NameplateUnitIcons_Identify then
 		local stale
@@ -532,7 +553,7 @@ function K.NameplateTotems_Update(plate)
 
 	-- Filter: "important" hides every other totem entirely (FrostAtomUI).
 	if spellId and C.Nameplate.TotemFilter == "important" and not Data.IsImportant(spellId) then
-		concealTotem(plate)
+		concealTotem(plate, spellId)
 		return
 	end
 
@@ -558,19 +579,8 @@ function K.NameplateTotems_Update(plate)
 		suppressCastBar(plate, false)
 	end
 
-	-- Target bump: 1.2x while this totem is the target; 0.4s debounce
-	-- so a fast target-away does not blink the size at the 0.2s cadence.
-	local isTarget = GetTime() - (plate.totemTargetAt or 0) < 0.4
-	local targetName = UnitName("target")
-	if targetName and plateName(plate) == targetName then
-		if not isTarget then
-			plate.totemTargetAt = GetTime()
-			isTarget = true
-		end
-	else
-		plate.totemTargetAt = nil
-	end
-	-- FrostAtom enlarges only totems on target; pet icons get a border instead
+	-- FrostAtom enlarges only totems on target; pet icons get a border instead.
+	local isTarget = isPlateTarget(plate)
 	local baseSize = unitSize or C.Nameplate.TotemIconSize or 24
 	local size = baseSize * ((spellId and isTarget) and TARGET_SCALE or 1)
 	if size ~= totem.iconSize then
@@ -578,9 +588,9 @@ function K.NameplateTotems_Update(plate)
 	end
 	snapTotem(plate, totem)
 
-	-- Clickable zone follows the icon (FrostAtom UpdateHitRect: holder
-	-- width plus 2*HitPadding of slack around the icon).
-	local hit = size + BORDER_INSET * 2 + HIT_PADDING * 2
+	-- Clickable zone follows the base icon (FrostAtom UpdateHitRect: holder
+	-- width plus 2*HitPadding of slack; target bump fits inside it).
+	local hit = baseSize + BORDER_INSET * 2 + HIT_PADDING * 2
 	if K.NameplateHitRect_Update and hit ~= plate.totemHit then
 		plate.totemHit = hit
 		rememberHit(plate)
@@ -654,6 +664,11 @@ function K.NameplateTotems_Setup(frame)
 	totem:SetBackdropBorderColor(THEME_BORDER_COLOR[1], THEME_BORDER_COLOR[2], THEME_BORDER_COLOR[3], 1)
 	totem:SetFrameLevel(frame.hp:GetFrameLevel() + 2)
 	totem:Hide()
+	totem:SetScript("OnUpdate", function(self)
+		if K.NameplateTotems_Update and self:IsShown() then
+			K.NameplateTotems_Update(frame)
+		end
+	end)
 
 	-- Second edge-only stroke over the same bounds (FrostAtom totem.edge).
 	local edge = CreateFrame("Frame", nil, totem)
@@ -766,20 +781,19 @@ function K.NameplateTotems_OnPlateHide(plate)
 	if not plate or not plate.totem then
 		return
 	end
+	-- Only clear state on hide; do not restore the plate UI until it is shown again.
 	if mode[plate] then
-		leaveIconMode(plate)
-	else
-		showPlateUI(plate)
-		restoreHit(plate)
+		mode[plate] = nil
+		release(plate)
+		plate.totemSpell = nil
+		plate.unitIcon, plate.unitIconCoords = nil, nil
+		setDetached(plate, false)
 	end
-	mode[plate] = nil
-	plate.totemSpell = nil
-	plate.unitIcon, plate.unitIconCoords = nil, nil
+	restoreHit(plate)
 	plate.petCache = nil
 	plate.totemSummon = nil
 	timed[plate] = nil
-	plate.totemHit = nil
-	plate.totemTargetAt = nil
+	plate.totemConcealedSpell = nil
 	if plate.guid and claimed[plate.guid] == plate then
 		claimed[plate.guid] = nil
 	end
@@ -787,6 +801,18 @@ function K.NameplateTotems_OnPlateHide(plate)
 	plate.totem.bar:Hide()
 	plate.totem.pulse:Hide()
 	plate.totem:Hide()
+end
+
+function K.NameplateTotems_OnPlateShow(plate)
+	if not plate or not plate.totem then
+		return
+	end
+	plate.totem:Hide()
+	if plate.hide then
+		return
+	end
+	restoreHit(plate)
+	showPlateUI(plate)
 end
 
 -- Re-bind plates after a summon was learned from the combat log.

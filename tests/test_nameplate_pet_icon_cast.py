@@ -51,6 +51,7 @@ IsInInstance = function() return Test.instanceType ~= "none", Test.instanceType 
 
 PLATE = """
 local plate = CreateFrame("Frame")
+plate:SetAlpha(0.5)
 plate.width, plate.height = 120, 40
 local hp = CreateFrame("Frame")
 hp.oldname = hp:CreateFontString()
@@ -162,7 +163,7 @@ class PetIconCastTests(unittest.TestCase):
         lua.execute("K.NameplateTotems_Update(Test.plate)")
         self.assertFalse(lua.execute("return Test.plate.totem.targetEdge:IsShown()"))
 
-    def test_icon_is_anchored_top_left_with_snapped_offsets(self):
+    def test_icon_is_centered_with_snapped_y(self):
         lua = self.enter_icon_mode()
         anchor = lua.eval("""
             (function()
@@ -170,12 +171,12 @@ class PetIconCastTests(unittest.TestCase):
                 return { point = point, relative = relativeTo == Test.plate, relativePoint = relativePoint, x = x, y = y }
             end)()
         """)
-        self.assertEqual(anchor.point, "TOPLEFT")
+        self.assertEqual(anchor.point, "TOP")
         self.assertTrue(anchor.relative)
-        self.assertEqual(anchor.relativePoint, "TOPLEFT")
-        # icon 22 + 2*BORDER_INSET, centered on a 120 wide plate; y centers the base size
-        self.assertAlmostEqual(anchor.x, (120 - 28) / 2)
-        self.assertAlmostEqual(anchor.y, 4 + (28 - 22) / 2)
+        self.assertEqual(anchor.relativePoint, "TOP")
+        self.assertEqual(anchor.x, 0)
+        # holder top sits HIT_PADDING below the plate top; width is centered by TOP
+        self.assertAlmostEqual(anchor.y, -4)
 
     def test_plate_reused_with_another_name_leaves_icon_mode(self):
         lua = self.enter_icon_mode()

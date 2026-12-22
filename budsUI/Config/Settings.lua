@@ -345,7 +345,6 @@ C["Nameplate"] = {
 	["AuraSizeHighlight"] = 28,
 	["AuraOffsetY"] = 22,
 	["BadColor"] = {199/255, 64/255, 64/255},
-	["ClassIcons"] = false,
 	["Combat"] = false,
 	["Enable"] = true,
 	["EnhanceThreat"] = true,

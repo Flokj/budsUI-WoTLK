@@ -490,8 +490,6 @@ local function ApplyBlacklistHide(frame)
 			frame.cb.shield:Hide()
 		end
 	end
-	if frame.class then frame.class:Hide() end
-	if frame.class and frame.class.Glow then frame.class.Glow:Hide() end
 	-- Totem icon must never leak through the blacklist (FrostAtomUI port)
 	if K.NameplateTotems_OnBlacklisted then
 		K.NameplateTotems_OnBlacklisted(frame)
@@ -546,7 +544,6 @@ local function RestoreBlacklistShow(frame)
 			frame.cb.shield:Show()
 		end
 	end
-	if frame.class and C.Nameplate.ClassIcons == true then frame.class:Show() end
 	-- cb/overlay/raidicon/cb.icon stay hidden on purpose - Blizzard restores them on the next cast/hover/raid target.
 	frame.hide = false
 end
@@ -569,7 +566,10 @@ local function OnPlateShow(frame)
 	if (name and K.IsPlateBlacklisted(name)) or frame.hide then
 		pcall(ApplyBlacklistHide, frame)
 	end
-	-- Early totem pass so the icon replaces the UI right on show
+	-- Restore the skinned UI on show (deferred from OnHide), then early totem pass.
+	if K.NameplateTotems_OnPlateShow then
+		K.NameplateTotems_OnPlateShow(frame)
+	end
 	if K.NameplateTotems_Update then
 		K.NameplateTotems_Update(frame)
 	end
@@ -638,7 +638,7 @@ end
 -- Color Nameplate
 local function Colorize(frame)
 	local r, g, b = frame.healthOriginal:GetStatusBarColor()
-	local classToken, texcoord
+	local classToken
 	frame.isClass = false
 
 	for token, color in pairs(RAID_CLASS_COLORS) do
@@ -647,8 +647,6 @@ local function Colorize(frame)
 			frame.isClass = true
 			frame.isFriendly = false
 			classToken = token
-			local classIcons = K.ClassIcons
-			texcoord = classIcons and classIcons.coords and classIcons.coords[token]
 			frame.hp.name:SetTextColor(color.r, color.g, color.b)
 			frame.hp:SetStatusBarColor(color.r, color.g, color.b)
 			frame.hp.bg:SetTexture(color.r, color.g, color.b, 0.2)
@@ -686,17 +684,6 @@ local function Colorize(frame)
 		frame.hp:SetStatusBarColor(r, g, b)
 		frame.hp.bg:SetTexture(r, g, b, 0.2)
 		frame.hp.name:SetTextColor(r, g, b)
-	end
-
-	if frame.class then
-		if C.Nameplate.ClassIcons == true and frame.isClass == true and texcoord then
-			frame.class:Show()
-			frame.class:SetTexCoord(texcoord[1], texcoord[2], texcoord[3], texcoord[4])
-			frame.class.Glow:Show()
-		else
-			frame.class:Hide()
-			frame.class.Glow:Hide()
-		end
 	end
 
 	return classToken
@@ -838,34 +825,6 @@ local function SkinObjects(frame, nameFrame)
 	cb.name:SetFont(C.Media.Font, C.Media.Font_Size * K.NoScaleMult, C.Media.Font_Style)
 	cb.name:SetShadowOffset((0), -(0))
 	cb.name:SetTextColor(255/255, 255/255, 255/255)
-
-	-- Create Class Icon (always; Colorize toggles visibility live)
-	local cIconTex = hp:CreateTexture(nil, "OVERLAY")
-	cIconTex:SetPoint("TOPRIGHT", hp, "TOPLEFT", -8, K.NoScaleMult * 2)
-	local classTexture = (K.ClassIcons and K.ClassIcons.TEXTURE) or "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
-	cIconTex:SetTexture(classTexture)
-	cIconTex:SetSize((C.Nameplate.Height * 2 * K.NoScaleMult) + 11, (C.Nameplate.Height * 2 * K.NoScaleMult) + 11)
-	frame.class = cIconTex
-
-	frame.class.Glow = CreateFrame("Frame", nil, frame)
-	frame.class.Glow:SetBackdrop({
-		bgFile = C.Media.Blank,
-		edgeFile = BORDER_EDGE,
-		edgeSize = BORDER_EDGE_SIZE,
-		insets = {
-			top = BORDER_INSET, left = BORDER_INSET, bottom = BORDER_INSET, right = BORDER_INSET
-		}
-	})
-	frame.class.Glow:SetPoint("TOPLEFT", frame.class, -BORDER_INSET, BORDER_INSET)
-	frame.class.Glow:SetPoint("BOTTOMRIGHT", frame.class, BORDER_INSET, -BORDER_INSET)
-	frame.class.Glow:SetBackdropColor(C.Media.Backdrop_Color[1], C.Media.Backdrop_Color[2], C.Media.Backdrop_Color[3], C.Media.Backdrop_Color[4] or 1)
-	frame.class.Glow:SetBackdropBorderColor(BORDER_COLOR[1], BORDER_COLOR[2], BORDER_COLOR[3], 1)
-	frame.class.Glow:SetScale(K.NoScaleMult)
-	frame.class.Glow:SetFrameLevel(hp:GetFrameLevel() -1 > 0 and hp:GetFrameLevel() -1 or 0)
-	frame.class.Glow:Hide()
-	if C.Nameplate.ClassIcons ~= true then
-		frame.class:Hide()
-	end
 
 	-- Own castbar icon (FrostAtomUI): Blizzard's stock icon is moved to hidden
 	-- trash and only read for its texture, so Blizzard cannot re-anchor it.
@@ -1492,14 +1451,10 @@ NamePlates:SetScript("OnUpdate", K.SafeOnUpdate(function(self, elapsed)
 			RequestBattlefieldScoreData()
 		end
 	end
-	-- Scan for new nameplates (faster check, 0.1s interval)
-	scanThrottle = scanThrottle + elapsed
-	if scanThrottle > 0.1 then
-		if WorldFrame:GetNumChildren() ~= numChildren then
-			numChildren = WorldFrame:GetNumChildren()
-			HookFrames(WorldFrame:GetChildren())
-		end
-		scanThrottle = 0
+	-- Cheap per-frame scan: only re-read children when the count changes.
+	if WorldFrame:GetNumChildren() ~= numChildren then
+		numChildren = WorldFrame:GetNumChildren()
+		HookFrames(WorldFrame:GetChildren())
 	end
 	
 	-- Consolidated update for all nameplate functions (0.2s interval)

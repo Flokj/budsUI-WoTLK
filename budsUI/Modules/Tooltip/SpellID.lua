@@ -14,28 +14,33 @@ local hooksecurefunc = hooksecurefunc
 local UnitAura = UnitAura
 local UnitBuff = UnitBuff
 local UnitDebuff = UnitDebuff
+local UnitGUID = UnitGUID
+local UnitIsPlayer = UnitIsPlayer
+local NPC_ID_LABEL = L_TOOLTIP_NPC_ID or "NPC ID"
 
 --	Spell/Item IDs(idTip by Silverwind)
 local debuginfo = false
 local LABEL_HEX = "|cff3366ff"
-local function addLine(self, id, isItem)
+local function addLine(self, id, isItem, label)
 	if C.Tooltip.Enable ~= true or C.Tooltip.SpellID ~= true then return end
 	for i = 1, self:NumLines() do
 		local line = _G[self:GetName().."TextLeft"..i]
 		if not line then break end
 		local text = line:GetText()
-		if text and (text:match(L_TOOLTIP_ITEM_ID) or text:match(L_TOOLTIP_SPELL_ID)) then return end
+		if text and (text:match(L_TOOLTIP_ITEM_ID) or text:match(L_TOOLTIP_SPELL_ID) or strfind(text, NPC_ID_LABEL, 1, true)) then return end
 	end
 	for i = 1, self:NumLines() do
 		local line = _G[self:GetName().."TextRight"..i]
 		if not line then break end
 		local text = line:GetText()
-		if text and (text:match(L_TOOLTIP_ITEM_ID) or text:match(L_TOOLTIP_SPELL_ID)) then return end
+		if text and (text:match(L_TOOLTIP_ITEM_ID) or text:match(L_TOOLTIP_SPELL_ID) or strfind(text, NPC_ID_LABEL, 1, true)) then return end
 	end
-	if isItem then
-		self:AddDoubleLine(" ", ("%s%s|r: |cffffffff%d|r"):format(LABEL_HEX, L_TOOLTIP_ITEM_ID, id))
+	label = label or (isItem and L_TOOLTIP_ITEM_ID or L_TOOLTIP_SPELL_ID)
+	local line = ("%s%s|r: |cffffffff%d|r"):format(LABEL_HEX, label, id)
+	if label == NPC_ID_LABEL then
+		self:AddDoubleLine(line, "")
 	else
-		self:AddDoubleLine(" ", ("%s%s|r: |cffffffff%d|r"):format(LABEL_HEX, L_TOOLTIP_SPELL_ID, id))
+		self:AddDoubleLine(" ", line)
 	end
 	self:Show()
 end
@@ -47,6 +52,20 @@ local function InstallSpellIDHooks()
 GameTooltip:HookScript("OnTooltipSetSpell", function(self)
 	local id = select(3, self:GetSpell())
 	if id then addLine(self, id) end
+end)
+
+GameTooltip:HookScript("OnTooltipSetUnit", function(self)
+	if C.Tooltip.Enable ~= true or C.Tooltip.SpellID ~= true then return end
+	local _, unit = self:GetUnit()
+	if not unit then
+		local focus = GetMouseFocus()
+		unit = focus and focus.GetAttribute and focus:GetAttribute("unit")
+	end
+	if not unit and UnitExists and UnitExists("mouseover") then unit = "mouseover" end
+	if not unit or UnitIsPlayer(unit) then return end
+	local guid = UnitGUID(unit)
+	local id = guid and tonumber(guid:sub(7, 12), 16)
+	if id and id > 0 then addLine(self, id, nil, NPC_ID_LABEL) end
 end)
 
 --	3.3.5 UnitAura/UnitBuff/UnitDebuff return spellID as 11th value (cf. ElvUI-7)
