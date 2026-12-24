@@ -21,6 +21,10 @@ local SLOTS = {
 }
 
 local buttons = { Character = {}, Inspect = {} }
+local SLOT_SET = {}
+for _, slot in ipairs(SLOTS) do
+	SLOT_SET[slot] = true
+end
 local hookedSlots = {}
 local frame = CreateFrame("Frame")
 local updatePendingCombat = false
@@ -63,11 +67,13 @@ end
 
 local function UpdateSlot(button, unit)
 	if not unit then return end
+	local buttonName = button:GetName()
+	local slotName = buttonName and (buttonName:match("^Character(.+)$") or buttonName:match("^Inspect(.+)$"))
+	-- BagSlotButtonTemplate also calls PaperDollItemSlotButton_Update; skip non-equipment slots.
+	if not slotName or not SLOT_SET[slotName] then return end
 	local slotID = button:GetID()
 	if not slotID or slotID == 0 then
-		local name = button:GetName()
-		local slotName = name and name:gsub("^Character", ""):gsub("^Inspect", "")
-		slotID = slotName and GetInventorySlotInfo(slotName)
+		slotID = GetInventorySlotInfo(slotName)
 	end
 	if not slotID then return end
 	local text = EnsureText(button)

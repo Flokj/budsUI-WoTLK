@@ -112,6 +112,19 @@ class ItemLevelRepaintTests(unittest.TestCase):
         """)
         self.assertEqual(self.head_slot_text(), "")
 
+    def test_bag_slot_buttons_are_not_painted(self):
+        self.lua.execute("""
+            CreateFrame("Button", "CharacterBag0Slot", CharacterFrame)
+            CharacterBag0Slot:SetID(20)
+            CreateFrame("Button", "StuffingFBag0Slot", CharacterFrame)
+            StuffingFBag0Slot:SetID(20)
+            Test.items[20], Test.links[20], Test.textures[20] = 51310, 51310, "Interface\\\\Icons\\\\inv_misc_bag"
+            PaperDollItemSlotButton_Update(CharacterBag0Slot)
+            PaperDollItemSlotButton_Update(StuffingFBag0Slot)
+        """)
+        self.assertTrue(self.lua.eval("CharacterBag0Slot.t == nil"))
+        self.assertTrue(self.lua.eval("StuffingFBag0Slot.t == nil"))
+
 
 class CooldownResyncTests(unittest.TestCase):
     def setUp(self):
