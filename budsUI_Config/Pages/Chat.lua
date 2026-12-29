@@ -83,7 +83,7 @@ ns.RegisterPage({
 		}),
 		T("ChatBar", L_GUI_CHAT_CHATBAR or "Channel bar", {
 			type = "toggle",
-			desc = "Vertical channel bar next to the chat. Disabled by default: its chat-opening calls taint tab clicks in combat.",
+			desc = "Vertical channel bar next to the chat.",
 		}),
 		T("HideTextures", L_GUI_CHAT_HIDE_TEXTURES or "Hide background", {
 			type = "toggle",

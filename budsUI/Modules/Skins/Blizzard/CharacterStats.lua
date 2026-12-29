@@ -342,7 +342,8 @@ function module:GetGearScore()
 	local pRealm = GetRealmName()
 	
 	if GearScore_GetScore then
-		local score = GearScore_GetScore(pName, "player")
+		local ok, score = pcall(GearScore_GetScore, pName, "player")
+		if not ok then score = nil end
 		if (not score or score == 0) and GS_Data and GS_Data[pRealm] and GS_Data[pRealm].Players and GS_Data[pRealm].Players[pName] then
 			score = GS_Data[pRealm].Players[pName].GearScore
 		end

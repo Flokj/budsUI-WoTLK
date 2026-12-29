@@ -230,7 +230,6 @@ local function addName(name)
 end
 
 local function buildBlacklistSchema()
-	local _, C = ns.Engine()
 	local schema = {
 		{ header = L_GUI_NAMEPLATE_BLACKLIST or "Blacklist" },
 		{
@@ -239,13 +238,7 @@ local function buildBlacklistSchema()
 			label = L_GUI_NAMEPLATE_BLACKLIST_ENABLE or "Enable blacklist",
 			type = "toggle",
 			desc = L_GUI_NAMEPLATE_BLACKLIST_DESC or "Nameplates of the units in the list are not shown and do not react to clicks or mouseover.",
-			get = function()
-				return C and C.Nameplate and C.Nameplate.BlacklistEnable ~= false
-			end,
-			set = function(val)
-				setBlacklistEnable(val)
-				ns.RefreshPage(true)
-			end,
+			apply = setBlacklistEnable,
 		},
 		{ header = L_GUI_NAMEPLATE_BLACKLIST_NAMES or "Blacklisted Units" },
 	}
