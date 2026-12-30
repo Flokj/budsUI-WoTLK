@@ -856,7 +856,7 @@ local function createFrame()
 	end)
 
 	local defaults = makeButton(frame, DEFAULT, 96)
-	defaults:SetPoint("TOPLEFT", rightPanel, "BOTTOMLEFT", 0, -8)
+	defaults:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 12)
 	defaults:SetScript("OnClick", function()
 		if currentPage then
 			StaticPopup_Show("BUDSUI_CONFIG_RESET_PAGE", ns.Text(currentPage.name), nil, currentPage)
@@ -867,6 +867,14 @@ local function createFrame()
 	totalReset:SetPoint("LEFT", defaults, "RIGHT", 4, 0)
 	totalReset:SetScript("OnClick", function()
 		StaticPopup_Show("BUDSUI_CONFIG_RESET_ALL")
+	end)
+
+	local unlockFrames = makeButton(frame, L_GUI_BUTTON_UNLOCK_FRAMES or "Unlock frames", 120)
+	unlockFrames:SetPoint("LEFT", totalReset, "RIGHT", 4, 0)
+	unlockFrames:SetScript("OnClick", function()
+		local K = ns.Engine()
+		if K and K.ToggleMovers then K.ToggleMovers(true) end
+		if K and K.MoversEnabled and K.MoversEnabled() then frame:Hide() end
 	end)
 
 	local reloadButton = makeButton(frame, "Reload UI", 96)

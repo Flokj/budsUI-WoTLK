@@ -22,6 +22,16 @@ local function TM(option, label, extra)
 	return entry
 end
 
+local function D(option, label, extra)
+	local entry = { group = "Dispel", option = option, label = label }
+	if extra then
+		for k, v in pairs(extra) do
+			entry[k] = v
+		end
+	end
+	return entry
+end
+
 ns.RegisterPage({
 	key = "Misc",
 	name = L_GUI_MISC or "Miscellaneous",
@@ -150,6 +160,77 @@ ns.RegisterPage({
 		TM("FontSize", L_GUI_THREATMETER_FONTSIZE or "Font size", {
 			type = "number", min = 8, max = 24, step = 1,
 			enabledBy = "ThreatMeter.Enable",
+		}),
+		{ header = L_GUI_DISPEL or "Dispel display" },
+		D("Enable", L_GUI_DISPEL_ENABLE or "Enable dispel display", {
+			type = "toggle",
+			desc = "Show dispels, failed dispels and interrupts on screen.",
+		}),
+		D("Test", L_GUI_DISPEL_TEST or "Test", {
+			type = "execute", text = L_GUI_DISPEL_TEST_BUTTON or "Toggle", noReset = true,
+			enabledBy = "Dispel.Enable",
+			desc = L_GUI_DISPEL_TEST_DESC or "Show sample dispel messages.",
+			func = function()
+				local K = ns.Engine()
+				if K and K.Dispel_ToggleTest then K.Dispel_ToggleTest() end
+			end,
+		}),
+		D("Width", L_GUI_DISPEL_WIDTH or "Width", {
+			type = "number", min = 120, max = 800, step = 1,
+			enabledBy = "Dispel.Enable",
+		}),
+		D("FontSize", L_GUI_DISPEL_FONTSIZE or "Font size", {
+			type = "number", min = 8, max = 32, step = 1,
+			enabledBy = "Dispel.Enable",
+		}),
+		D("Duration", L_GUI_DISPEL_DURATION or "Duration", {
+			type = "number", min = 0.5, max = 10, step = 0.5, unit = "s",
+			enabledBy = "Dispel.Enable",
+		}),
+		D("MaxLines", L_GUI_DISPEL_MAXLINES or "Max lines", {
+			type = "number", min = 1, max = 5, step = 1,
+			enabledBy = "Dispel.Enable",
+		}),
+		D("ShowIcon", L_GUI_DISPEL_SHOWICON or "Show icons", {
+			type = "toggle", enabledBy = "Dispel.Enable",
+		}),
+		D("IconSize", L_GUI_DISPEL_ICONSIZE or "Icon size", {
+			type = "number", min = 8, max = 64, step = 1,
+			enabledBy = { "Dispel.Enable", "Dispel.ShowIcon" },
+		}),
+		D("IconSide", L_GUI_DISPEL_ICONSIDE or "Icon side", {
+			type = "select", width = 120,
+			values = {
+				{ "left", L_GUI_DISPEL_ICON_LEFT or "Left" },
+				{ "right", L_GUI_DISPEL_ICON_RIGHT or "Right" },
+			},
+			enabledBy = { "Dispel.Enable", "Dispel.ShowIcon" },
+		}),
+		D("IconGap", L_GUI_DISPEL_ICONGAP or "Icon gap", {
+			type = "number", min = 0, max = 40, step = 1,
+			enabledBy = { "Dispel.Enable", "Dispel.ShowIcon" },
+		}),
+		D("LineSpacing", L_GUI_DISPEL_LINESPACING or "Line spacing", {
+			type = "number", min = 0, max = 40, step = 1,
+			enabledBy = "Dispel.Enable",
+		}),
+		D("ShowDispels", L_GUI_DISPEL_SHOWDISPELS or "Show dispels", {
+			type = "toggle", enabledBy = "Dispel.Enable",
+		}),
+		D("ShowFailed", L_GUI_DISPEL_SHOWFAILED or "Show failed dispels", {
+			type = "toggle", enabledBy = "Dispel.Enable",
+		}),
+		D("ShowInterrupts", L_GUI_DISPEL_SHOWINTERRUPTS or "Show interrupts", {
+			type = "toggle", enabledBy = "Dispel.Enable",
+		}),
+		D("DispelColor", L_GUI_DISPEL_DISPELCOLOR or "Dispel color", {
+			type = "color", enabledBy = "Dispel.Enable",
+		}),
+		D("FailColor", L_GUI_DISPEL_FAILCOLOR or "Failed dispel color", {
+			type = "color", enabledBy = "Dispel.Enable",
+		}),
+		D("InterruptColor", L_GUI_DISPEL_INTERRUPTCOLOR or "Interrupt color", {
+			type = "color", enabledBy = "Dispel.Enable",
 		}),
 		{ header = L_GUI_MISC_DEATHRECAP or "Death recap" },
 		T("DeathRecap", L_GUI_MISC_DEATHRECAP_ENABLE or "Enable death recap", {

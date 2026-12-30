@@ -102,6 +102,7 @@ local glyphCodes = {
 	["angles-down"] = 0xf103,
 	["angles-up"] = 0xf102,
 	["arrow-right-from-bracket"] = 0xf08b,
+	["border-all"] = 0xf84c,
 	["caret-down"] = 0xf0d7,
 	["caret-right"] = 0xf0da,
 	["caret-up"] = 0xf0d8,

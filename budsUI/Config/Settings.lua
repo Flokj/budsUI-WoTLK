@@ -138,7 +138,7 @@ C["Chat"] = {
 	["EditBoxPosition"] = "above", -- "above" or "below"
 	["ScrollButton"] = true, -- scroll to bottom button with flash alert
 	["SocialButton"] = true, -- social button in top-left of chat
-	["ChatBar"] = true, -- vertical channel bar
+	["ChatBar"] = false, -- vertical channel bar
 }
 -- Cooldown Options
 C["Cooldown"] = {
@@ -437,6 +437,25 @@ C["ThreatMeter"] = {
 	["MaxBars"] = 4,
 	["Spacing"] = 4,
 	["FontSize"] = 12,
+}
+-- Dispel Display Options
+C["Dispel"] = {
+	["Enable"] = true,
+	["ShowIcon"] = true,
+	["IconSize"] = 26,
+	["IconSide"] = "left",
+	["IconGap"] = 4,
+	["LineSpacing"] = 4,
+	["ShowDispels"] = true,
+	["ShowFailed"] = false,
+	["ShowInterrupts"] = false,
+	["Width"] = 170,
+	["FontSize"] = 18,
+	["Duration"] = 2,
+	["MaxLines"] = 3,
+	["DispelColor"] = { 1, 1, 1 },
+	["FailColor"] = { 1, 0.35, 0.35 },
+	["InterruptColor"] = { 1, 0.82, 0 },
 }
 -- Tooltip Options
 C["Tooltip"] = {

@@ -17,6 +17,8 @@ local moverOrder = {}	-- creation order, for deterministic reset/list
 local editing = false
 local panel
 local gridShown = false
+local activeFilter = "all"
+local MoverFilterValues, MoverMatchesFilter, UpdateFilterDropdown
 
 local SNAP = 8 -- snap distance in UIParent pixels
 
@@ -365,11 +367,23 @@ local function BuildGrid()
 	return grid
 end
 
+local function UpdateGridButton()
+	if panel and panel.gridButton and panel.gridButton.glyph then
+		local g = panel.gridButton.glyph
+		if gridShown then
+			g:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+		else
+			g:SetTextColor(THEME.rest[1], THEME.rest[2], THEME.rest[3])
+		end
+	end
+end
+
 function K.ToggleMoverGrid(show)
 	if show == nil then show = not gridShown end
 	gridShown = show
 	local g = BuildGrid()
 	if show then g:Show() else g:Hide() end
+	UpdateGridButton()
 end
 
 -- Snapping
@@ -914,12 +928,39 @@ K.OpenMoverPopup = OpenPopup
 
 -- Edit mode + panel
 
+local function CreateIconButton(parent, glyphName, tooltipText)
+	local b = CreateFrame("Button", nil, parent)
+	b:SetSize(22, 22)
+	StripButtonArt(b)
+	local glyph = K.CreateGlyph(b, glyphName, 14, "OVERLAY")
+	glyph:SetPoint("CENTER")
+	glyph:SetTextColor(THEME.rest[1], THEME.rest[2], THEME.rest[3])
+	b.glyph = glyph
+	b:SetScript("OnEnter", function(self)
+		self.glyph:SetTextColor(1, 0.82, 0.4)
+		if tooltipText and GameTooltip then
+			GameTooltip:SetOwner(self, "ANCHOR_TOP")
+			GameTooltip:SetText(tooltipText)
+			GameTooltip:Show()
+		end
+	end)
+	b:SetScript("OnLeave", function(self)
+		if self == panel.gridButton then
+			UpdateGridButton()
+		else
+			self.glyph:SetTextColor(THEME.rest[1], THEME.rest[2], THEME.rest[3])
+		end
+		if GameTooltip then GameTooltip:Hide() end
+	end)
+	return b
+end
+
 local function BuildPanel()
 	if panel then return panel end
 
 	panel = CreateFrame("Frame", "budsUI_MoverPanel", UIParent)
 	panel:SetWidth(240)
-	panel:SetHeight(140)
+	panel:SetHeight(160)
 	panel:SetPoint("TOP", UIParent, "TOP", 0, -120)
 	panel:SetFrameStrata("DIALOG")
 	panel:SetMovable(true)
@@ -929,7 +970,6 @@ local function BuildPanel()
 	panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
 	panel:SetBackdrop(K.Backdrop)
 	if K.CreateBorder then K.CreateBorder(panel) end
-	-- (after CreateBorder: it resets backdrop color to white)
 	panel:SetBackdropColor(0.05, 0.05, 0.05, 0.95)
 	panel:SetBackdropBorderColor(THEME.rest[1], THEME.rest[2], THEME.rest[3], THEME.rest[4])
 	AddTopLine(panel)
@@ -942,25 +982,60 @@ local function BuildPanel()
 
 	local hint = panel:CreateFontString(nil, "OVERLAY")
 	hint:SetFont(C.Media.Font, 10, C.Media.Font_Style)
-	hint:SetPoint("TOP", title, "BOTTOM", 0, -6)
+	hint:SetPoint("TOP", title, "BOTTOM", 0, -4)
 	hint:SetWidth(220)
 	hint:SetJustifyH("CENTER")
 	hint:SetText(T("Drag to move, edges snap. Hover + arrows nudge. Click for popup."))
 
-	local gridCheck = CreateFrame("CheckButton", "budsUI_MoverGridCheck", panel, "InterfaceOptionsCheckButtonTemplate")
-	gridCheck:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 4, -8)
-	gridCheck:SetHitRectInsets(0, -60, 0, 0)
-	_G[gridCheck:GetName() .. "Text"]:SetText(T("Grid"))
-	local gridText = _G[gridCheck:GetName() .. "Text"]
-	if gridText then
-		gridText:SetFont(C.Media.Font, 12, C.Media.Font_Style)
-		gridText:SetTextColor(1, 1, 1)
-	end
-	SkinMoverCheckBox(gridCheck)
-	gridCheck:SetChecked(gridShown)
-	gridCheck:SetScript("OnClick", function(self)
-		K.ToggleMoverGrid(self:GetChecked() and true or false)
+	local settingsButton = CreateIconButton(panel, "gear", T("Back to settings"))
+	settingsButton:SetPoint("TOPLEFT", panel, "TOPLEFT", 8, -54)
+	settingsButton:SetScript("OnClick", function()
+		K.ToggleMovers(false)
+		local cfg = _G.budsUI_Config
+		if cfg and cfg.Toggle then cfg.Toggle() end
 	end)
+	panel.settingsButton = settingsButton
+
+	local gridButton = CreateIconButton(panel, "border-all", T("Alignment grid"))
+	gridButton:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -8, -54)
+	gridButton:SetScript("OnClick", function() K.ToggleMoverGrid() end)
+	panel.gridButton = gridButton
+	UpdateGridButton()
+
+	local filterLabel = panel:CreateFontString(nil, "OVERLAY")
+	filterLabel:SetFont(C.Media.Font, 11, C.Media.Font_Style)
+	filterLabel:SetPoint("TOP", panel, "TOP", 0, -82)
+	filterLabel:SetText(T("Show frames"))
+
+	local filterDropdown = CreateFrame("Button", "budsUI_MoverFilterDropdown", panel, "UIDropDownMenuTemplate")
+	filterDropdown:SetPoint("TOP", panel, "TOP", 0, -92)
+	UIDropDownMenu_SetWidth(filterDropdown, 130)
+	UIDropDownMenu_Initialize(filterDropdown, function(self, level)
+		for _, entry in ipairs(MoverFilterValues) do
+			local info = UIDropDownMenu_CreateInfo()
+			info.text = entry.label
+			info.value = entry.value
+			info.checked = (activeFilter == entry.value)
+			info.func = function()
+				activeFilter = entry.value
+				UIDropDownMenu_SetSelectedValue(filterDropdown, entry.value)
+				UIDropDownMenu_SetText(filterDropdown, entry.label)
+				K.RefreshMoversVisibility()
+			end
+			UIDropDownMenu_AddButton(info, level)
+		end
+	end)
+	UpdateFilterDropdown = function()
+		for _, entry in ipairs(MoverFilterValues) do
+			if entry.value == activeFilter then
+				UIDropDownMenu_SetSelectedValue(filterDropdown, entry.value)
+				UIDropDownMenu_SetText(filterDropdown, entry.label)
+				break
+			end
+		end
+	end
+	UpdateFilterDropdown()
+	panel.filterDropdown = filterDropdown
 
 	local lock = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 	lock:SetWidth(100)
@@ -1007,6 +1082,56 @@ local CASTBAR_MOVER_KEYS = {
 	TargetCastbar = "Target",
 	FocusCastbar = "Focus",
 }
+
+local CATEGORY_KEYS = {
+	actionbars = {
+		ActionBarAnchor = true, TotemBar = true, Bar3Holder = true, Bar4Holder = true,
+		RightActionBarAnchor = true, PetActionBarAnchor = true, ShiftHolder = true,
+	},
+	unitframes = {
+		PlayerFrame = true, TargetFrame = true, TargetOfTargetFrame = true, PetFrame = true,
+		FocusFrame = true, FocusTargetFrame = true, PartyFrames = true, RaidFrames = true,
+		BossFrames = true, ClassPower = true, PlayerProcICD = true,
+		PlayerCastbar = true, TargetCastbar = true, FocusCastbar = true,
+	},
+	chat = { ChatFrame1 = true, KkthnxUI_ChatBar = true },
+	minimap = { MinimapAnchor = true },
+	tooltip = { TooltipAnchor = true },
+	bagsloot = { LootRollAnchor = true, CaptureBarAnchor = true, BagButton = true },
+	auras = { BuffsAnchor = true },
+	misc = {
+		CombatText = true, CombatTextDamage = true, CombatTextHealing = true,
+		ThreatMeter = true, Dispel = true, DeathRecap = true, SoloQueue = true,
+		CombatAlert = true, PulseCDAnchor = true, Durability = true,
+		AchievementAnchor = true, WorldState = true, MicroMenu = true,
+	},
+}
+
+MoverFilterValues = {
+	{ value = "all", label = T("All frames") },
+	{ value = "unitframes", label = T("Unit frames") },
+	{ value = "actionbars", label = T("Action bars") },
+	{ value = "chat", label = T("Chat") },
+	{ value = "auras", label = T("Auras & cooldowns") },
+	{ value = "minimap", label = T("Minimap") },
+	{ value = "tooltip", label = T("Tooltip") },
+	{ value = "bagsloot", label = T("Bags & loot") },
+	{ value = "misc", label = T("Misc") },
+}
+
+local function MoverCategory(key)
+	for category, keys in pairs(CATEGORY_KEYS) do
+		if keys[key] then return category end
+	end
+	if FILGER_ANCHORS[key] then return "auras" end
+	if key and strfind(key, "Bag") then return "bagsloot" end
+	return "misc"
+end
+
+MoverMatchesFilter = function(mover)
+	if activeFilter == "all" then return true end
+	return MoverCategory(mover.moverKey) == activeFilter
+end
 
 local function MoverIsActive(mover)
 	if mover.moverVisible then return mover.moverVisible(mover) ~= false end
@@ -1085,12 +1210,14 @@ local function MoverIsActive(mover)
 		return C.CombatText and C.CombatText.Enable == true and C.CombatText.IncomingHealing ~= false
 	elseif key == "ThreatMeter" then
 		return C.ThreatMeter and C.ThreatMeter.Enable == true
+	elseif key == "Dispel" then
+		return C.Dispel and C.Dispel.Enable == true
 	end
 	return true
 end
 
 local function ApplyMoverVisibility(mover)
-	local active = MoverIsActive(mover)
+	local active = MoverMatchesFilter(mover) and MoverIsActive(mover)
 	mover:EnableMouse(editing and active)
 	if editing and active then mover:Show() else mover:Hide() end
 	if not active and popup and popupTarget == mover then
@@ -1113,7 +1240,11 @@ function K.ToggleMovers(show)
 		return
 	end
 
-	if show then AdoptLegacyFrames() end
+	if show then
+		AdoptLegacyFrames()
+		activeFilter = "all"
+		if panel and panel.filterDropdown and UpdateFilterDropdown then UpdateFilterDropdown() end
+	end
 	editing = show
 
 	for _, mover in ipairs(moverOrder) do

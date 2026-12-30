@@ -71,6 +71,7 @@
 	<Script file="Modules\Misc\DeathRecap.lua"/>
 	<Script file="Modules\Misc\Totems.lua"/>
 	<Script file="Modules\Misc\ThreatMeter.lua"/>
+	<Script file="Modules\Misc\Dispel.lua"/>
 
 	<Script file="Modules\ActionBars\Functions.lua"/>
 	<Script file="Modules\ActionBars\Bindings.lua"/>
